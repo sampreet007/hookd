@@ -2,241 +2,242 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HOOKD · the party set, handled</title>
-<meta name="description" content="Describe the room and HOOKD plays YouTube, Audius or your own sets of Hindi, Punjabi, Kannada, Tamil and Telugu party songs, each one starting at the hook and fading into the next.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HOOKD · party sets that start at the hook</title>
+<meta name="description" content="Describe the room and HOOKD plays a non-stop set of Kannada, Hindi, Punjabi, Tamil and Telugu party songs from YouTube or your own files, each starting at the hook and fading into the next.">
+<meta name="theme-color" content="#0A0F0D">
 <link rel="preconnect" href="https://www.youtube.com">
 <link rel="preconnect" href="https://i.ytimg.com">
 <link rel="preconnect" href="https://www.google.com">
 <script>window.ytReady=new Promise(r=>{window.onYouTubeIframeAPIReady=r})</script>
 <script src="https://www.youtube.com/iframe_api" async></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,600..900&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: late-night house party, confident and warm
-   IDEA: a DJ booth — the page is the deck, the set is the record
-   PICTURE: the live player stage with a spinning record and set queue
-   COLOUR: deep plum night, marigold accent, hot pink support
-   TYPE: Unbounded display, Manrope body */
-:root{--bg:#160a24;--bg2:#21103a;--ink:#fbf3ff;--mute:#bfa9d6;--gold:#ffb627;--pink:#ff4f8b;--line:#3a2257}
+/* HOOKD — dark booth, mint-green controls.
+   Idea: the player is a record sleeve with the vinyl sliding out; condensed club-flyer type. */
+:root{--bg:#0A0F0D;--bg2:#0E1512;--card:#131C18;--raise:#1A2620;--line:#23342C;--ink:#EAF4EE;--mute:#8EA89A;
+  --green:#34E38B;--green-hi:#62F0A8;--gink:#03200F;--gold:#FFB93A;--s:max(200px,min(60vw,280px))}
 *{box-sizing:border-box;min-width:0}
+html{color-scheme:dark;scroll-padding-top:76px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Unbounded,Manrope,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h1,h2,h3{font-family:Anybody,Manrope,sans-serif;font-stretch:72%;font-weight:850;line-height:1;margin:0;text-wrap:balance}
 a{color:inherit}
-button,select,textarea{font:inherit;color:inherit}
-.band{padding:clamp(28px,5vw,72px) max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
-:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button,select,textarea,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,16px)}
+svg.i{width:22px;height:22px;fill:currentColor;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 22px;border:0;border-radius:999px;background:var(--green);color:var(--gink);font-weight:800;cursor:pointer;text-decoration:none;transition:background .2s,transform .12s}
+.btn:hover{background:var(--green-hi)}
+.btn:active{transform:scale(.97)}
+.ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--raise);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;transition:border-color .2s,background .2s}
+.ghost:hover{border-color:var(--green)}
+.ghost:disabled{opacity:.4;cursor:default;border-color:var(--line)}
+.ghost[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--gink)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-nav{position:sticky;top:0;z-index:20;background:rgba(22,10,36,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;align-items:center;gap:18px;padding:12px max(5vw,16px);flex-wrap:wrap}
-.logo{font:800 22px Unbounded,sans-serif;letter-spacing:-.02em;text-decoration:none}
-.logo b{color:var(--gold)}
-nav .links{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap}
-nav .links a{text-decoration:none;color:var(--mute);font-weight:600}
-nav .links a:hover{color:var(--ink)}
+.top{position:sticky;top:0;z-index:30;background:rgba(10,15,13,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:12px;min-height:62px}
+.logo{display:flex;align-items:center;gap:10px;font:900 26px/1 Anybody,sans-serif;font-stretch:62%;letter-spacing:.01em;text-decoration:none}
+.logo i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,var(--gold) 0 22%,#06100b 23% 30%,var(--green) 31%)}
+.top nav{margin-left:auto;display:flex;gap:4px;overflow-x:auto}
+.top nav a{flex:none;text-decoration:none;color:var(--mute);font-weight:700;font-size:15px;padding:8px 12px;border-radius:999px}
+.top nav a:hover{color:var(--ink);background:var(--raise)}
+@media(max-width:520px){.top nav a{padding:8px 9px;font-size:14px}.top nav a[href="#build"]{display:none}}
 </style>
-<nav><div class="wrap">
-  <a class="logo" href="#top">HOOK<b>D</b></a>
-  <div class="links"><a href="#lists">Song lists</a><a href="#mysongs">My songs</a><a href="#audius">Audius</a><a href="#how">How it works</a><a href="#build">Build your set</a></div>
-</div></nav>
+<header class="top"><div class="wrap bar">
+  <a class="logo" href="#build"><i aria-hidden="true"></i>HOOKD</a>
+  <nav aria-label="Sections"><a href="#build">Build a set</a><a href="#lists">Song lists</a><a href="#mysongs">My songs</a></nav>
+</div></header>
 
 <style>
-.hero{background:radial-gradient(1200px 500px at 85% 10%,#4a1a63 0,transparent 60%),radial-gradient(800px 400px at 0 100%,#3b0f3f 0,transparent 60%),var(--bg)}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
-.hero h1{font-size:clamp(40px,7vw,76px);letter-spacing:-.03em}
-.hero h1 span{color:var(--gold)}
-.lede{font-size:18px;color:var(--mute);max-width:34em;margin:18px 0 22px}
-.builder{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:18px}
-.builder label{font-weight:800;display:block;margin-bottom:8px}
-textarea{width:100%;min-height:88px;resize:vertical;background:#12081f;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
-.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:8px 12px;min-height:40px;cursor:pointer;color:var(--mute)}
-.chip:hover{border-color:var(--gold);color:var(--ink)}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
-.row .f{flex:1 1 120px}
-.row small{display:block;color:var(--mute);font-size:13px;margin-bottom:4px}
-select{width:100%;min-height:44px;background:#12081f;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px}
-.go{flex:1 1 180px;min-height:48px;border:0;border-radius:12px;background:var(--gold);color:#1c0b00;font-weight:800;font-size:17px;cursor:pointer}
-.go:hover{filter:brightness(1.06)}
-.hint{font-size:13px;color:var(--mute);margin:10px 0 0}
-@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.hero{padding:clamp(24px,5vw,64px) 0 clamp(36px,6vw,80px);background:radial-gradient(900px 480px at 88% 0,rgba(52,227,139,.13),transparent 65%),radial-gradient(700px 400px at 0 100%,rgba(255,185,58,.05),transparent 60%)}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:clamp(24px,4vw,56px);align-items:start}
+@media(max-width:900px){.hero-grid{grid-template-columns:minmax(0,1fr)}}
+.hero h1{font-size:clamp(44px,8.6vw,78px);font-stretch:66%;letter-spacing:-.005em}
+.lede{color:var(--mute);font-size:17px;max-width:36em;margin:16px 0 24px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:clamp(16px,3vw,24px);display:grid;gap:14px}
+.lbl{display:block;font-weight:700;font-size:14px;color:var(--mute);margin-bottom:6px}
+textarea{width:100%;resize:vertical;min-height:84px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:16px}
+textarea:focus,select:focus{border-color:var(--green);outline:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:-4px}
+.chip{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:14px;font-weight:600;cursor:pointer}
+.chip:hover{border-color:var(--green);color:var(--ink)}
+.seg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;background:var(--bg2);border:1px solid var(--line)}
+.seg button{min-height:44px;border:0;border-radius:999px;background:transparent;color:var(--mute);font-weight:800;cursor:pointer;transition:background .2s,color .2s}
+.seg button[aria-pressed=true]{background:var(--green);color:var(--gink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+select{width:100%;min-height:46px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:0 12px;font-size:16px;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+.go{width:100%;min-height:56px;font-size:18px}
 </style>
-<header class="band hero" id="top"><div class="wrap">
+<main>
+<section class="hero" id="top"><div class="wrap hero-grid">
   <div id="build">
-    <h1>The party set, <span>handled.</span></h1>
-    <p class="lede">Tell HOOKD what the room is like. It builds a set of Hindi, Punjabi, Kannada, Tamil and Telugu party songs. Every song starts at the hook and fades straight into the next, so nobody has to fight over the aux.</p>
-    <form class="builder" id="form">
-      <label for="room">Describe the room</label>
-      <textarea id="room" placeholder="e.g. Bengaluru house party, mostly Kannada and Tamil friends, high energy after 11"></textarea>
+    <h1>Drop straight into the hook.</h1>
+    <p class="lede">Describe the room and HOOKD plays a non-stop set of Kannada, Hindi, Punjabi, Tamil and Telugu songs. Every song starts at the part everyone knows and fades into the next.</p>
+    <form class="panel" id="form">
+      <div><label class="lbl" for="room">Describe the room</label>
+      <textarea id="room" rows="3" placeholder="Bengaluru house party, Kannada and Tamil crowd, loud after 11"></textarea></div>
       <div class="chips" id="chips"></div>
-      <div class="row">
-        <div class="f"><small>Songs</small><select id="count"><option>8</option><option selected>12</option><option>16</option><option>20</option></select></div>
-        <div class="f"><small>Each song plays</small><select id="dur"><option value="45">45 sec</option><option value="60" selected>60 sec</option><option value="90">90 sec</option><option value="150">2½ min</option></select></div>
-        <div class="f"><small>Play on</small><select id="src"><option value="yt">YouTube</option><option value="my">My songs</option><option value="au">Audius (free, online)</option></select></div>
-        <button class="go" type="submit">Start the set</button>
+      <div><span class="lbl" id="srcLbl">Play from</span>
+        <div class="seg" role="group" aria-labelledby="srcLbl">
+          <button type="button" data-src="yt" aria-pressed="true">YouTube</button>
+          <button type="button" data-src="my" aria-pressed="false">My songs</button>
+        </div>
+        <select id="src" hidden aria-hidden="true" tabindex="-1"><option value="yt">YouTube</option><option value="my">My songs</option></select>
       </div>
-      <p class="hint">Tip: mention languages (Kannada, Punjabi…), "wedding" or "south" and HOOKD picks the lists to match.</p>
+      <div class="row">
+        <label><span class="lbl">Songs</span><select id="count"><option>8</option><option selected>12</option><option>16</option><option>20</option></select></label>
+        <label><span class="lbl">Each song plays</span><select id="dur"><option value="45">45 sec</option><option value="60" selected>1 min</option><option value="90">1½ min</option><option value="150">2½ min</option></select></label>
+      </div>
+      <button class="btn go" type="submit">Start the set</button>
     </form>
   </div>
 
 <style>
-.deck{background:linear-gradient(160deg,#2a1247,#1a0b2c);border:1px solid var(--line);border-radius:24px;padding:16px;box-shadow:0 30px 80px -30px #000}
-.booth{display:flex;align-items:center;justify-content:center;gap:clamp(12px,3vw,28px);padding:8px 0}
-.stage{position:relative;width:min(56vw,240px);aspect-ratio:1;flex:none;border-radius:14px;overflow:hidden;background:#0c0515;box-shadow:0 12px 30px -10px #000}
-.rec{width:min(30vw,150px);aspect-ratio:1;flex:none;border-radius:50%;background:repeating-radial-gradient(circle,#1b0f2a 0 3px,#24143a 3px 6px);position:relative;animation:spin 3s linear infinite;animation-play-state:paused}
-.rec::after{content:"";position:absolute;inset:34%;border-radius:50%;background:radial-gradient(circle,#160a24 0 14%,var(--pink) 15% 60%,var(--gold) 61%)}
-.rec.on{animation-play-state:running}
-@media(max-width:420px){.rec{display:none}}
+.deck{background:linear-gradient(180deg,var(--raise),var(--card) 46%);border:1px solid var(--line);border-radius:28px;padding:clamp(16px,3vw,26px)}
+.booth{position:relative;width:calc(var(--s)*1.36);height:var(--s);margin:4px auto 6px}
+.stage{position:absolute;left:0;top:0;width:var(--s);height:var(--s);border-radius:16px;overflow:hidden;background:#0C1511;z-index:2;box-shadow:0 24px 50px -18px #000,inset 0 0 0 1px rgba(255,255,255,.06)}
 .stage .yt{position:absolute;inset:0;transition:opacity .8s}
 .stage .yt iframe{width:100%;height:100%;border:0}
 .stage .yt.off{opacity:0;pointer-events:none}
-#art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:3}
-.idle{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;color:var(--mute);z-index:2}
-.disc{width:min(42%,170px);aspect-ratio:1;border-radius:50%;margin:0 auto 12px;background:repeating-radial-gradient(circle,#1b0f2a 0 3px,#24143a 3px 6px);position:relative;animation:spin 6s linear infinite}
-.disc::after{content:"";position:absolute;inset:34%;border-radius:50%;background:radial-gradient(circle,#160a24 0 14%,var(--pink) 15% 60%,var(--gold) 61%)}
+.idle{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:space-between;padding:16px;background:linear-gradient(155deg,#1F4433 0,#12271D 55%,#0C1511 100%)}
+.idle b{font:900 calc(var(--s)*.29)/.82 Anybody,sans-serif;font-stretch:55%;color:var(--green);letter-spacing:-.01em}
+.idle span{font-weight:700;font-size:14px;color:#BFD9CA}
+.rec{position:absolute;top:4%;left:calc(var(--s)*.4);width:calc(var(--s)*.92);height:calc(var(--s)*.92);border-radius:50%;z-index:1;transition:transform .9s cubic-bezier(.2,.8,.2,1);box-shadow:0 18px 40px -14px #000}
+.rec.on{transform:translateX(9%)}
+.rec i{position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 50% 37%,var(--green) 0 1.6%,transparent 2%),radial-gradient(circle,#0A0F0D 0 3%,var(--gold) 3.4% 17%,#0B110E 17.5% 19%,transparent 19.5%),repeating-radial-gradient(circle,#111815 0 2px,#19221D 2px 4px);
+  animation:spin 2.2s linear infinite;animation-play-state:paused}
+.rec.on i{animation-play-state:running}
+.rec::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 20deg,transparent 0 14%,rgba(255,255,255,.07) 19%,transparent 25% 62%,rgba(255,255,255,.05) 68%,transparent 74%)}
 @keyframes spin{to{transform:rotate(360deg)}}
-.now{display:flex;align-items:center;gap:12px;margin:14px 2px 8px}
+.now{display:flex;align-items:center;gap:12px;margin:18px 0 6px}
 .now .meta{flex:1}
-.now .t{font-weight:800;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.now .a{color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ctl{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:#12081f;cursor:pointer;display:grid;place-items:center;font-size:18px}
-.ctl.main{background:var(--gold);color:#1c0b00;border:0}
-.ctl:disabled{opacity:.4;cursor:default}
+.now .t{font:850 26px/1.05 Anybody,sans-serif;font-stretch:72%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.now .a{color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.ctl{width:50px;height:50px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--raise);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.ctl.main{width:62px;height:62px;border:0;background:var(--green);color:var(--gink);box-shadow:0 10px 26px -10px rgba(52,227,139,.7)}
+.ctl.main svg.i{width:28px;height:28px}
+.ctl:disabled{opacity:.35;cursor:default;box-shadow:none}
 #seek{width:100%;height:32px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;--p:0%}
-#seek::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--pink),var(--gold)) 0/var(--p) 100% no-repeat,#12081f}
-#seek::-moz-range-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--pink),var(--gold)) 0/var(--p) 100% no-repeat,#12081f}
-#seek::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:var(--ink);border:3px solid var(--gold)}
-#seek::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ink);border:3px solid var(--gold)}
-#seek:disabled{opacity:.5}
-.times{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:-4px}
-.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.pill{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#12081f;cursor:pointer;font-weight:700;font-size:14px}
-.pill:disabled{opacity:.45;cursor:default}
-.pill[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#1a0820}
-.queue{list-style:none;margin:12px 0 0;padding:0;max-height:210px;overflow:auto;border-top:1px solid var(--line)}
-.queue li{display:flex;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14px;color:var(--mute)}
+#seek::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(var(--green),var(--green)) 0/var(--p) 100% no-repeat,var(--line)}
+#seek::-moz-range-track{height:6px;border-radius:6px;background:linear-gradient(var(--green),var(--green)) 0/var(--p) 100% no-repeat,var(--line)}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 4px rgba(52,227,139,.35)}
+#seek::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ink)}
+#seek:disabled{opacity:.45}
+.times{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:-4px;font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.status{font-size:13px;color:var(--mute);min-height:1.4em;margin:10px 0 0}
+.queue{list-style:none;margin:12px 0 0;padding:0;max-height:240px;overflow:auto;border-top:1px solid var(--line)}
+.queue li{display:flex;gap:12px;align-items:baseline;padding:10px 2px;border-bottom:1px solid var(--line);font-size:14px;color:var(--mute)}
 .queue li.cur{color:var(--ink);font-weight:800}
-.queue li.cur .n{color:var(--gold)}
-.queue .n{width:1.6em;text-align:right;flex:none}
-.queue .lg{margin-left:auto;font-size:12px;flex:none;opacity:.8}
-.status{font-size:13px;color:var(--mute);min-height:1.4em;margin-top:6px}
+.queue li.cur .n{color:var(--green)}
+.queue .n{width:1.6em;text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.queue .lg{margin-left:auto;font-size:12px;flex:none}
+@media(max-width:420px){.rec.on{transform:translateX(4%)}}
 </style>
-  <section class="deck" aria-label="Player">
+  <section class="deck" id="deck" aria-label="Player">
     <div class="booth">
+      <div class="rec" id="rec" aria-hidden="true"><i></i></div>
       <div class="stage">
         <div class="yt" id="slotA"><div id="ytA"></div></div>
         <div class="yt off" id="slotB"><div id="ytB"></div></div>
-        <img id="art" alt="" hidden>
-        <div class="idle" id="idle"><div><div class="disc"></div>Your set plays here</div></div>
+        <div class="idle" id="idle"><b aria-hidden="true">HOOK<br>D</b><span id="idleText">Your set plays here</span></div>
       </div>
-      <div class="rec" id="rec" aria-hidden="true"></div>
     </div>
     <div class="now">
-      <button class="ctl main" id="playBtn" aria-label="Play" disabled>▶</button>
-      <div class="meta"><div class="t" id="nowT">Nothing playing yet</div><div class="a" id="nowA">Describe the room and press Start</div></div>
-      <button class="ctl" id="skipBtn" aria-label="Next song" disabled>⏭</button>
+      <div class="meta"><div class="t" id="nowT">Nothing playing yet</div><div class="a" id="nowA">Describe the room and start a set</div></div>
+      <button class="ctl" id="skipBtn" aria-label="Next song" disabled><svg class="i" viewBox="0 0 24 24"><path d="M5 5.5v13l9.5-6.5zM16 5h3v14h-3z"/></svg></button>
+      <button class="ctl main" id="playBtn" aria-label="Play" disabled><svg class="i" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></button>
     </div>
     <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Song position: drag to choose where it plays from" disabled>
     <div class="times"><span id="tCur">0:00</span><span id="tLen">0:00</span></div>
     <div class="tools">
-      <button type="button" class="pill" id="setStart" disabled>Set as start</button>
-      <button type="button" class="pill" id="mixBtn" aria-pressed="false">Mixer: BPM match off</button>
+      <button type="button" class="ghost" id="setStart" disabled>Set as start</button>
+      <button type="button" class="ghost" id="mixBtn" aria-pressed="false">Mixer: BPM match off</button>
     </div>
-    <div class="status" id="status"></div>
+    <p class="status" id="status" aria-live="polite"></p>
     <ol class="queue" id="queue"></ol>
   </section>
-</div></header>
-
-<style>
-.mine{background:linear-gradient(180deg,#2a1247,var(--bg));border-top:1px solid var(--line)}
-.mine h2{font-size:clamp(30px,4vw,44px);margin-bottom:8px}
-.mybox{max-width:820px}
-.addbtn{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:12px;background:var(--gold);color:#1c0b00;font-weight:800;cursor:pointer}
-.mylist{list-style:none;margin:16px 0 0;padding:0}
-.mylist li{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.mylist .nm{font-weight:700;overflow-wrap:anywhere}
-.mylist .nm small{display:block;color:var(--mute);font-weight:400;font-size:13px}
-.mylist select{min-height:40px;width:auto}
-.mylist label{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--mute);white-space:nowrap}
-.mylist input{width:4.2em;min-height:40px;background:#12081f;border:1px solid var(--line);border-radius:8px;padding:0 6px;font-size:16px;color:var(--ink)}
-.mylist button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:#12081f;cursor:pointer}
-.mylist .empty{display:block;color:var(--mute);border:0}
-@media(max-width:600px){.mylist li{grid-template-columns:minmax(0,1fr) auto auto}.mylist .nm{grid-column:1/-1}}
-</style>
-<section class="band mine" id="mysongs"><div class="wrap mybox">
-  <h2>My songs</h2>
-  <p class="sub">Play song files saved on your phone: no ads, instant start, real overlapping crossfades, and it works offline. Songs stay saved in this browser on this phone.</p>
-  <label class="addbtn"><input type="file" id="files" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus" multiple hidden>+ Add songs from your phone</label>
-  <p class="status" id="myMsg"></p>
-  <ul class="mylist" id="mylist"></ul>
-  <p class="hint">HOOKD guesses where each hook starts by finding where the song first gets loud. Tag each song's language so "Describe the room" can pick the right ones, change the seconds if a hook is off, and tap ▶ to preview it. HOOKD also measures each song's BPM for the Mixer.</p>
 </div></section>
 
 <style>
-.aud{background:linear-gradient(180deg,#1d0f33,var(--bg));border-top:1px solid var(--line)}
-.aud h2{font-size:clamp(30px,4vw,44px);margin-bottom:8px}
-.srch{display:flex;gap:8px;flex-wrap:wrap}
-.srch input{flex:1 1 220px;min-height:48px;background:#12081f;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;color:var(--ink)}
-.srch button{min-height:48px;padding:0 18px;border-radius:12px;border:0;background:var(--gold);color:#1c0b00;font-weight:800;cursor:pointer}
-.aud h3{font-size:18px;margin:22px 0 4px}
-</style>
-<section class="band aud" id="audius"><div class="wrap mybox">
-  <h2>Audius</h2>
-  <p class="sub">A free, open music platform with full songs and no ads. Its Indian music is mostly independent artists plus remixes and mashups uploaded by DJs, not official film releases. Set "Play on" to Audius and HOOKD searches it for your room automatically, or search below and save songs you like.</p>
-  <form class="srch" id="auForm"><input id="auQ" type="search" placeholder="Search Audius, e.g. kannada, punjabi party, bollywood mashup" enterkeyhint="search"><button type="submit">Search</button></form>
-  <p class="status" id="auMsg"></p>
-  <ul class="mylist" id="auRes"></ul>
-  <h3>Saved from Audius</h3>
-  <ul class="mylist" id="auSaved"></ul>
-  <p class="hint">Saved songs are used first when "Play on" is Audius. Tag their language so "Describe the room" picks the right ones. Needs internet; songs play in the background like My songs.</p>
-</div></section>
-
-<style>
-.lists h2,.how h2{font-size:clamp(30px,4vw,44px);margin-bottom:8px}
-.sub{color:var(--mute);margin:0 0 24px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
-.card{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden}
-.card::before{content:"";position:absolute;right:-40px;top:-40px;width:120px;height:120px;border-radius:50%;background:var(--c);opacity:.18}
-.card h3{font-size:20px}
-.card .cnt{color:var(--mute);font-size:14px}
-.card ul{margin:0;padding-left:18px;color:var(--mute);font-size:14px}
-.card .btns{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}
-.card button{min-height:44px;border-radius:10px;padding:0 14px;cursor:pointer;font-weight:800}
-.card .p{background:var(--c);color:#1a0820;border:0}
+.band{padding:clamp(36px,6vw,72px) 0;border-top:1px solid var(--line)}
+.band h2{font-size:clamp(34px,5vw,50px)}
+.sub{color:var(--mute);margin:8px 0 22px;max-width:44em}
+.grid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,80%);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin:0 calc(-1*max(5vw,16px));padding-inline:max(5vw,16px);scroll-padding-inline:max(5vw,16px)}
+@media(min-width:860px){.grid{grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));overflow:visible;margin:0;padding-inline:0}}
+.card{scroll-snap-align:start;position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.card::before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:var(--c)}
+.card h3{font-size:28px;font-stretch:70%}
+.card .cnt{color:var(--mute);font-size:14px;display:flex;align-items:center;gap:8px}
+.card .cnt::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.card ul{margin:0;padding:0;list-style:none;color:var(--mute);font-size:14px}
+.card li{padding:5px 0;border-bottom:1px solid var(--line)}
+.card li:last-child{border:0}
+.card .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto;padding-top:6px}
+.card button{min-height:44px;border-radius:999px;padding:0 10px;cursor:pointer;font-weight:800;font-size:14px;white-space:nowrap}
+.card .p{background:var(--green);color:var(--gink);border:0}
+.card .p:hover{background:var(--green-hi)}
 .card .s{background:transparent;border:1px solid var(--line)}
+.card .s:hover{border-color:var(--green)}
 </style>
-<section class="band lists" id="lists"><div class="wrap">
+<section class="band" id="lists"><div class="wrap">
   <h2>Song lists</h2>
-  <p class="sub">Official audio tracks, no music videos. Each one starts at the part everyone knows.</p>
+  <p class="sub">Official audio from YouTube, each song set to start at its hook. Play a list straight away, or add its language to your room.</p>
   <div class="grid" id="grid"></div>
 </div></section>
 
 <style>
-.how{background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:22px}
-.step b{display:block;font:800 40px Unbounded,sans-serif;color:var(--pink);margin-bottom:6px}
-.step h3{font-size:20px;margin-bottom:6px}
-.step p{color:var(--mute);margin:0}
-footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px}
-footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+.mine{background:radial-gradient(800px 380px at 100% 0,rgba(52,227,139,.08),transparent 60%)}
+.mybox{max-width:860px}
+.mylist{list-style:none;margin:18px 0 0;padding:0}
+.mylist li{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.mylist .nm{font-weight:700;overflow-wrap:anywhere}
+.mylist .nm small{display:block;color:var(--mute);font-weight:500;font-size:13px}
+.mylist select{min-height:40px;width:auto;padding-right:30px}
+.mylist label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute);white-space:nowrap}
+.mylist input{width:4.4em;min-height:40px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:0 8px;font-size:16px}
+.mylist button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--raise);cursor:pointer;display:grid;place-items:center}
+.mylist button svg.i{width:16px;height:16px}
+.mylist button:hover{border-color:var(--green)}
+.mylist .empty{display:block;color:var(--mute);border:0;padding:16px 0}
+.hint{font-size:14px;color:var(--mute);margin:16px 0 0;max-width:46em}
+.mystat{font-size:14px;color:var(--mute);min-height:1.4em;margin:12px 0 0}
+@media(max-width:600px){.mylist li{grid-template-columns:minmax(0,1fr) auto auto}.mylist .nm{grid-column:1/-1}}
+footer{padding:28px 0 calc(110px + env(safe-area-inset-bottom));color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
 </style>
-<section class="band how" id="how"><div class="wrap">
-  <h2>How it works</h2>
-  <p class="sub">Three steps, then you go back to the party.</p>
-  <div class="steps">
-    <div class="step"><b>1</b><h3>Describe the room</h3><p>Who's there, what languages they love, and how wild it should get. Or just pick a list.</p></div>
-    <div class="step"><b>2</b><h3>HOOKD builds the set</h3><p>It mixes the matching lists, shuffles them and skips the slow intros.</p></div>
-    <div class="step"><b>3</b><h3>Songs drop into the hook</h3><p>Each track starts at its hook and crossfades into the next, so the floor never goes quiet.</p></div>
-  </div>
+<section class="band mine" id="mysongs"><div class="wrap mybox">
+  <h2>My songs</h2>
+  <p class="sub">Play song files saved on your phone: no ads, instant start, real overlapping crossfades, and it keeps playing when you switch apps. Songs stay saved in this browser.</p>
+  <label class="btn"><input type="file" id="files" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus" multiple hidden><svg class="i" viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>Add songs from your phone</label>
+  <p class="mystat" id="myMsg" aria-live="polite"></p>
+  <ul class="mylist" id="mylist"></ul>
+  <p class="hint">HOOKD finds where each song's hook starts and measures its BPM for the Mixer. Tag each song's language so "Describe the room" picks the right ones, change the seconds if a hook is off, and preview it with the play button.</p>
 </div></section>
+</main>
+<footer><div class="wrap">HOOKD plays official audio through YouTube's player, and your own song files from this phone.</div></footer>
 
-<footer><div class="wrap"><span>HOOKD plays official audio tracks (album art only) through YouTube's embedded player.</span><span>Hook start times are first estimates. Fine-tune them in the song data.</span></div></footer>
+<style>
+.mini{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-radius:20px;background:rgba(26,38,32,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);box-shadow:0 18px 40px -12px #000;max-width:620px;margin:0 auto;transform:translateY(0);transition:transform .35s,opacity .35s}
+.mini[hidden]{display:flex;transform:translateY(140%);opacity:0;pointer-events:none}
+.mini .mt{flex:1;cursor:pointer}
+.mini .mt div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#miniT{font-weight:800;font-size:15px}
+#miniA{color:var(--mute);font-size:13px}
+.mini .ctl{width:44px;height:44px}
+.mini .ctl.main{width:50px;height:50px}
+</style>
+<div class="mini" id="mini" hidden>
+  <div class="mt" id="miniInfo"><div id="miniT"></div><div id="miniA"></div></div>
+  <button class="ctl" id="miniSkip" aria-label="Next song"><svg class="i" viewBox="0 0 24 24"><path d="M5 5.5v13l9.5-6.5zM16 5h3v14h-3z"/></svg></button>
+  <button class="ctl main" id="miniPlay" aria-label="Play or pause"><svg class="i" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></button>
+</div>
 
 <script>
 {
@@ -278,6 +279,7 @@ const GROUPS={south:['kannada','tamil','telugu'],wedding:['hindi','punjabi'],san
 const CHIPS=['Kannada house party','South Indian night','Wedding sangeet','Punjabi + Bollywood','Everything, loud'];
 
 const $=id=>document.getElementById(id);
+const IC={play:'<svg class="i" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg>',pause:'<svg class="i" viewBox="0 0 24 24"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/></svg>'};
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 for(const L of LISTS)for(const x of L.songs){const v=LS.get('hookd_hook_'+x.v);if(v!==null)x.h=+v}   // your saved start points
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -291,7 +293,7 @@ $('chips').innerHTML=CHIPS.map(c=>`<button type="button" class="chip">${esc(c)}<
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)$('room').value=b.textContent});
 $('grid').addEventListener('click',e=>{
   const p=e.target.closest('[data-play]'),a=e.target.closest('[data-add]');
-  if(p){startSet(buildSet([p.dataset.play]));$('top').scrollIntoView({behavior:'smooth'})}
+  if(p){startSet(buildSet([p.dataset.play]));$('deck').scrollIntoView({behavior:'smooth',block:'start'})}
   if(a){const L=LISTS.find(x=>x.id===a.dataset.add);const r=$('room');r.value=(r.value?r.value+', ':'')+L.lang;$('build').scrollIntoView({behavior:'smooth'})}
 });
 
@@ -312,9 +314,9 @@ function buildSet(ids,count){
 }
 $('form').addEventListener('submit',e=>{
   e.preventDefault();
+  if($('deck').getBoundingClientRect().top>innerHeight*0.55)$('deck').scrollIntoView({behavior:'smooth',block:'start'});
   const ids=pickLists($('room').value);
   if($('src').value==='my'){mySet(buildMySet($('room').value,+$('count').value));return}
-  if($('src').value==='au'){auSet($('room').value,+$('count').value);return}
   startSet(buildSet(ids,+$('count').value));
 });
 
@@ -341,8 +343,7 @@ $('setStart').addEventListener('click',()=>{
   const s=queue[idx];if(!s)return;
   const t=Math.round(curPos());
   s.h=t;
-  if(mode==='my'&&s.url)LS.set('hookd_hook_'+s.id,String(t));
-  else if(mode==='my'){const r=MY.find(x=>x.id===s.id);if(r){r.h=t;r.auto=false;dbPut(r);renderMy()}}
+  if(mode==='my'){const r=MY.find(x=>x.id===s.id);if(r){r.h=t;r.auto=false;dbPut(r);renderMy()}}
   else{LS.set('hookd_hook_'+s.v,String(t));for(const L of LISTS)for(const x of L.songs)if(x.v===s.v)x.h=t}
   status(`"${s.t}" will now start at ${mmss(t)}`);
 });
@@ -369,7 +370,7 @@ function startSet(q){
   if(!q.length)return;
   if(!rdy.A){pending=q;status('Loading the player…');renderQueue(q,-1);return}
   if(mode==='my')myStopAll();
-  mode='yt';$('art').hidden=true;
+  mode='yt';
   queue=q;fading=null;pre=null;
   P.A.stopVideo();if(rdy.B)P.B.stopVideo();act='A';
   $('idle').style.display='none';playing=true;
@@ -412,7 +413,7 @@ function onErr(k){
   if(fading&&k===fading.to){const n=fading.i+1;status(`Skipped "${queue[fading.i].t}" (can't be embedded)`);fading=null;load(n,true);return}
   if(k===act){status(`Skipped "${queue[idx].t}" (can't be embedded)`);load(idx+1,false)}
 }
-function endSet(){$('seek').disabled=$('setStart').disabled=true;if(mode==='my')myStopAll();playing=false;idx=queue.length;$('rec').classList.remove('on');fading=null;pre=null;$('playBtn').textContent='▶';$('nowT').textContent='Set finished';$('nowA').textContent='Build another one above';}
+function endSet(){$('seek').disabled=$('setStart').disabled=true;if(mode==='my')myStopAll();playing=false;idx=queue.length;$('rec').classList.remove('on');fading=null;pre=null;$('playBtn').innerHTML=IC.play;$('miniPlay').innerHTML=IC.play;$('miniT').textContent='Set finished';$('nowT').textContent='Set finished';$('nowA').textContent='Build another one above';}
 
 setInterval(()=>{
   if(mode!=='yt'||!playing||idx<0)return;
@@ -444,10 +445,9 @@ $('skipBtn').addEventListener('click',()=>{if(mode==='my'){if(playing&&!myFading
 
 function render(){
   const s=queue[idx];if(!s)return;
-  $('art').hidden=!(mode==='my'&&s.art);if(mode==='my'&&s.art&&$('art').src!==s.art)$('art').src=s.art;
   $('seek').disabled=$('setStart').disabled=false;
   $('nowT').textContent=s.t;$('nowA').textContent=`${s.a} · ${s.lang}`;
-  $('playBtn').textContent=playing?'❚❚':'▶';$('rec').classList.toggle('on',playing);$('playBtn').setAttribute('aria-label',playing?'Pause':'Play');
+  $('playBtn').innerHTML=playing?IC.pause:IC.play;$('miniPlay').innerHTML=$('playBtn').innerHTML;$('miniT').textContent=s.t;$('miniA').textContent=`${s.a} · ${s.lang}`;$('rec').classList.toggle('on',playing);$('playBtn').setAttribute('aria-label',playing?'Pause':'Play');
   renderQueue(queue,idx);
   if(typeof mediaMeta==='function')mediaMeta(s);
 }
@@ -464,7 +464,7 @@ const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 const myOther=()=>myAct==='A'?'B':'A';
 
 $('src').addEventListener('change',()=>LS.set('hookd_src',$('src').value));
-$('src').value=['my','au'].includes(LS.get('hookd_src'))?LS.get('hookd_src'):'yt';
+$('src').value=LS.get('hookd_src')==='my'?'my':'yt';
 
 /* storage */
 function dbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open('hookd',1);r.onupgradeneeded=()=>r.result.createObjectStore('songs',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
@@ -520,16 +520,16 @@ $('files').addEventListener('change',async e=>{
     const rec={id:Date.now()+'-'+Math.random().toString(36).slice(2,7),name:f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').trim(),lang:'Any',h:info.h,d:info.d,bpm:info.bpm,off:info.off,auto:true,added:Date.now(),blob:f};
     MY.push(rec);await dbPut(rec);renderMy();
   }
-  myMsg(`${MY.length} song${MY.length===1?'':'s'} ready. Set "Play on" to My songs and start a set.`);
-  $('src').value='my';LS.set('hookd_src','my');myBusyAdd=false;
+  myMsg(`${MY.length} song${MY.length===1?'':'s'} ready. "Play from" is now set to My songs.`);
+  $('src').value='my';LS.set('hookd_src','my');srcUI();myBusyAdd=false;
 });
 function renderMy(){
   $('mylist').innerHTML=MY.length?MY.map(r=>`<li data-id="${esc(r.id)}">
     <div class="nm">${esc(r.name)}<small>${fmt(r.d)}${r.bpm?` · ${Math.round(r.bpm)} BPM`:''}${r.auto?' · hook found automatically':''}</small></div>
     <select data-f="lang" aria-label="Language">${LANGS.map(l=>`<option${l===r.lang?' selected':''}>${l}</option>`).join('')}</select>
     <label>Hook <input type="number" data-f="h" min="0" max="${Math.floor(r.d)}" step="1" inputmode="numeric" value="${r.h}">s</label>
-    <button type="button" data-act="pv" aria-label="Preview hook">▶</button>
-    <button type="button" data-act="del" aria-label="Remove song">✕</button></li>`).join(''):'<li class="empty">No songs yet. Tap "Add songs from your phone".</li>';
+    <button type="button" data-act="pv" aria-label="Preview hook">${IC.play}</button>
+    <button type="button" data-act="del" aria-label="Remove song"><svg class="i" viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z"/></svg></button></li>`).join(''):'<li class="empty">No songs yet. Tap "Add songs from your phone".</li>';
 }
 const pv=new Audio();let pvTimer=0,pvId=null;
 function stopPv(){pv.pause();clearTimeout(pvTimer);pvId=null}
@@ -601,7 +601,7 @@ function runSet(q,label){
   if(rdy.A)P.A.stopVideo();if(rdy.B)P.B.stopVideo();
   myStopAll();mode='my';queue=q;idx=-1;fading=null;pre=null;playing=true;myAct='A';
   vol('A',1);vol('B',0);
-  $('idle').style.display='';$('idle').firstElementChild.lastChild.textContent=label;show('none');
+  $('idle').style.display='';$('idleText').textContent=label;show('none');
   $('playBtn').disabled=$('skipBtn').disabled=false;
   myLoad(0,false);
 }
@@ -659,7 +659,8 @@ function myTick(){
   const r=e.playbackRate;if(Math.abs(r-1)>0.002)e.playbackRate=r+(r<1?1:-1)*Math.min(0.01*dt,Math.abs(r-1));   // ease back to normal speed, about 1% a second
   updSeek(e.currentTime,e.duration);
   mediaPos(e);
-  if(e.currentTime-myStart>=dur()-FADE)myLoad(idx+1,true);
+  const win=Math.min(dur(),(isFinite(e.duration)?e.duration:1e9)-myStart);   // short clips fade out before they end
+  if(e.currentTime-myStart>=win-FADE)myLoad(idx+1,true);
 }
 setInterval(myTick,250);                                      // smooth updates while the page is on screen
 function myToggle(){
@@ -692,74 +693,18 @@ if(MS){
 }
 
 
-/* ---------- Audius: free open music platform. Full songs, BPM included, no key needed ---------- */
-const AU='https://api.audius.co/v1',APP='hookd';
-let auSaved=[];try{auSaved=JSON.parse(LS.get('hookd_au')||'[]')}catch(e){}
-const auMsg=m=>{$('auMsg').textContent=m||''};
-const auSave=()=>LS.set('hookd_au',JSON.stringify(auSaved));
-let auLast=[];
-async function auSearch(q){
-  const r=await fetch(`${AU}/tracks/search?${new URLSearchParams({query:q,app_name:APP})}`);
-  if(!r.ok)throw new Error('Audius didn\'t answer ('+r.status+')');
-  const j=await r.json();
-  return (j.data||[]).filter(t=>t.duration>=90&&t.duration<=480&&t.is_streamable!==false&&!t.stream_conditions)   // skip long DJ mixes and locked tracks
-    .map(t=>({id:'au:'+t.id,t:t.title,a:(t.user&&t.user.name)||'Audius artist',d:t.duration,bpm:t.bpm?Math.round(t.bpm*10)/10:0,art:(t.artwork&&(t.artwork['480x480']||t.artwork['150x150']))||'',lang:'Any'}));
-}
-function auItem(x){                                            // turn a saved/found song into something the player can play
-  const saved=LS.get('hookd_hook_'+x.id);
-  return {...x,lang:x.lang==='Any'?'Mixed':x.lang,h:saved!==null?+saved:Math.min(45,Math.max(15,Math.round(x.d*0.18))),off:0,
-    url:`${AU}/tracks/${x.id.slice(3)}/stream?app_name=${APP}`};
-}
-async function auSet(text,count){
-  ensureAudio();                                              // inside the tap, before waiting on the network
-  status('Finding songs on Audius…');
-  const t=text.toLowerCase(),want=new Set();
-  for(const [id,words] of Object.entries(KEYS))if(words.some(w=>t.includes(w)))want.add(id);
-  for(const [w,ids] of Object.entries(GROUPS))if(t.includes(w))ids.forEach(i=>want.add(i));
-  let pool=auSaved.filter(x=>!want.size||x.lang==='Any'||want.has(x.lang.toLowerCase()));
-  if(pool.length<count){                                      // top up with a live search for the room
-    const Q={kannada:'kannada',hindi:'bollywood party',punjabi:'punjabi',tamil:'tamil kuthu',telugu:'telugu',english:'party pop'};
-    const qs=(want.size?[...want]:Object.keys(Q)).map(id=>Q[id]).filter(Boolean);
-    try{
-      const lists=await Promise.all(qs.map(q=>auSearch(q).catch(()=>[])));
-      const seen=new Set(pool.map(x=>x.id));let k=0;
-      while(pool.length<count&&lists.some(l=>l.length)){const l=lists[k++%lists.length];const x=l.shift();if(x&&!seen.has(x.id)){seen.add(x.id);pool.push(x)}}
-    }catch(e){status('Audius: '+e.message)}
-  }
-  if(!pool.length){status('Couldn\'t reach Audius. Check your internet.');return}
-  runSet(shuffle(pool).slice(0,count).map(auItem),'Playing from Audius');
-}
-function auRow(x,saved){
-  return `<li data-id="${esc(x.id)}"><div class="nm">${esc(x.t)}<small>${esc(x.a)} · ${fmt(x.d)}${x.bpm?` · ${Math.round(x.bpm)} BPM`:''}</small></div>
-    ${saved?`<select data-f="lang" aria-label="Language">${LANGS.map(l=>`<option${l===x.lang?' selected':''}>${l}</option>`).join('')}</select>`:''}
-    <button type="button" data-act="pv" aria-label="Preview">▶</button>
-    <button type="button" data-act="${saved?'del':'add'}" aria-label="${saved?'Remove':'Save'}">${saved?'✕':'＋'}</button></li>`;
-}
-function auRender(){
-  $('auSaved').innerHTML=auSaved.length?auSaved.map(x=>auRow(x,true)).join(''):'<li class="empty">Nothing saved yet. Search above and tap ＋.</li>';
-}
-$('auForm').addEventListener('submit',async e=>{
-  e.preventDefault();const q=$('auQ').value.trim();if(!q)return;
-  auMsg('Searching…');$('auRes').innerHTML='';
-  try{auLast=await auSearch(q);$('auRes').innerHTML=auLast.map(x=>auRow(x,false)).join('');auMsg(auLast.length?`${auLast.length} songs (long DJ mixes are hidden)`:'No songs found. Try other words.')}
-  catch(err){auMsg(err.message+'. Check your internet.')}
-});
-function auClick(e){
-  const b=e.target.closest('button');if(!b)return;
-  const id=b.closest('li').dataset.id,x=auSaved.find(y=>y.id===id)||auLast.find(y=>y.id===id);if(!x)return;
-  if(b.dataset.act==='add'){if(!auSaved.some(y=>y.id===id)){auSaved.push({...x});auSave();auRender()}b.textContent='✓';b.disabled=true}
-  if(b.dataset.act==='del'){auSaved=auSaved.filter(y=>y.id!==id);auSave();auRender()}
-  if(b.dataset.act==='pv'){
-    if(pvId===id){stopPv();return}
-    stopPv();const it=auItem(x);pv.src=it.url;pvId=id;
-    pv.addEventListener('loadedmetadata',()=>{pv.currentTime=it.h;pv.play().catch(()=>{})},{once:true});
-    pvTimer=setTimeout(stopPv,12000);
-  }
-}
-$('auRes').addEventListener('click',auClick);$('auSaved').addEventListener('click',auClick);
-$('auSaved').addEventListener('change',e=>{const id=e.target.closest('li').dataset.id,x=auSaved.find(y=>y.id===id);if(x&&e.target.dataset.f==='lang'){x.lang=e.target.value;auSave()}});
-auRender();
 
+/* ---------- Play-from switch and the mini player ---------- */
+function srcUI(){document.querySelectorAll('[data-src]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.src===$('src').value))}
+document.querySelectorAll('[data-src]').forEach(b=>b.addEventListener('click',()=>{$('src').value=b.dataset.src;LS.set('hookd_src',b.dataset.src);srcUI()}));
+srcUI();
+let deckSeen=true;
+function miniUI(){$('mini').hidden=deckSeen||!queue.length}
+if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{deckSeen=es[0].isIntersecting;miniUI()},{threshold:0.15});io.observe($('deck'))}
+setInterval(miniUI,1000);
+$('miniPlay').addEventListener('click',()=>$('playBtn').click());
+$('miniSkip').addEventListener('click',()=>$('skipBtn').click());
+$('miniInfo').addEventListener('click',()=>$('deck').scrollIntoView({behavior:'smooth',block:'start'}));
 }
 </script>
 </body>
