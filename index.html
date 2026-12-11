@@ -159,7 +159,7 @@ select{width:100%;min-height:46px;background:var(--bg2);border:1px solid var(--l
     <div class="times"><span id="tCur">0:00</span><span id="tLen">0:00</span></div>
     <div class="tools">
       <button type="button" class="ghost" id="setStart" disabled>Set as start</button>
-      <button type="button" class="ghost" id="mixBtn" aria-pressed="false">Mixer: BPM match off</button>
+      <button type="button" class="ghost" id="mixBtn" aria-pressed="false">Mixer: beat &amp; drop match off</button>
     </div>
     <p class="status" id="status" aria-live="polite"></p>
     <ol class="queue" id="queue"></ol>
@@ -218,7 +218,7 @@ footer{padding:28px 0 calc(110px + env(safe-area-inset-bottom));color:var(--mute
   <label class="btn"><input type="file" id="files" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus" multiple hidden><svg class="i" viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>Add songs from your phone</label>
   <p class="mystat" id="myMsg" aria-live="polite"></p>
   <ul class="mylist" id="mylist"></ul>
-  <p class="hint">HOOKD finds where each song's hook starts and measures its BPM for the Mixer. Tag each song's language so "Describe the room" picks the right ones, change the seconds if a hook is off, and preview it with the play button.</p>
+  <p class="hint">HOOKD finds each song's BPM, bars and drops. With the Mixer on, the next song's build-up plays under the current one and its drop lands on the bar. Tag each song's language so "Describe the room" picks the right ones, change the seconds if a hook is off, and preview it with the play button.</p>
 </div></section>
 </main>
 <footer><div class="wrap">HOOKD plays official audio through YouTube's player, and your own song files from this phone.</div></footer>
@@ -475,8 +475,8 @@ const dbDel=id=>dbDo('readwrite',st=>st.delete(id)).catch(()=>{});
   try{db=await dbOpen();MY=(await dbDo('readonly',st=>st.getAll()))||[];MY.sort((a,b)=>a.added-b.added)}
   catch(e){myMsg('This browser can\'t save songs, so you\'ll need to add them again each visit.')}
   renderMy();
-  for(const r of MY){ if(r.bpm!==undefined)continue;
-    try{const info=await detect(r.blob);r.bpm=info.bpm;r.off=info.off;if(r.auto)r.h=info.h;await dbPut(r);renderMy()}catch(e){r.bpm=0} }
+  for(const r of MY){ if(r.drops!==undefined)continue;           // analyse songs added before drop matching
+    try{const info=await detect(r.blob);r.bpm=info.bpm;r.off=info.off;r.drops=info.drops;if(r.auto)r.h=info.h;await dbPut(r);renderMy()}catch(e){r.drops=[]} }
 })();
 
 /* tempo: onset strength at 100 frames/s, autocorrelation between 70 and 180 BPM, then the beat phase */
@@ -492,10 +492,31 @@ function beats(x,sr){
   let P=Lf;if(6000/P>155)P*=2;                                   // very fast readings are usually double time
   let bp=0,bv=-1;
   for(let p=0;p<Math.round(P);p++){let v=0;for(let k=p;k<n;k+=P)v+=on[Math.round(k)]||0;if(v>bv){bv=v;bp=p}}
+  let db=0,dv=-1;                                              // which beat of the bar is the "1"
+  for(let j=0;j<4;j++){let v=0;for(let k=bp+j*P;k<n;k+=4*P)v+=on[Math.round(k)]||0;if(v>dv){dv=v;db=j}}
   const bpm=6000/P;
-  return {bpm:Math.round(bpm*10)/10,off:Math.max(0,bp/100-0.03)};   // onsets register ~30 ms late
+  return {bpm:Math.round(bpm*10)/10,off:Math.max(0,(bp+db*P)/100-0.03)};   // first downbeat; onsets register ~30 ms late
 }
-/* hook detection: first point after 12s where the song reaches its loud, steady level */
+/* drops: beats where the next bar's bass is far louder than the two bars before it */
+function findDrops(x,sr,bpm,off,d){
+  if(!bpm)return [];
+  const hop=Math.floor(sr/100),n=Math.floor(x.length/hop),E=new Float32Array(n),a=2*Math.PI*150/sr;   // bass below ~150 Hz
+  let y=0;
+  for(let f=0;f<n;f++){let s=0;for(let j=f*hop;j<(f+1)*hop;j++){y+=a*(x[j]-y);s+=y*y}E[f]=s}
+  const p=60/bpm,be=[];
+  for(let t=off;t+p<=d;t+=p){let s=0,c=0;for(let f=Math.floor(t*100);f<Math.floor((t+p)*100)&&f<n;f++){s+=E[f];c++}be.push({t,e:c?s/c:0})}
+  const lv=be.map(b=>b.e).sort((q,r)=>q-r),loud=lv[Math.floor(lv.length*0.6)]||0,avg=(i,j)=>{let s=0;for(let k=i;k<j;k++)s+=be[k].e;return s/(j-i)};
+  const cand=[];
+  for(let k=8;k+4<=be.length;k++){const after=avg(k,k+4),before=avg(k-8,k);if(be[k].t>8&&after>=loud&&after>=2.2*before)cand.push({k,sc:after/(before+1e-12)})}
+  const out=[];
+  for(const c of cand){                                          // keep the strongest beat in each cluster, drops at least 8 bars apart
+    if(cand.some(o=>Math.abs(o.k-c.k)<=8&&o.sc>c.sc))continue;
+    if(out.length&&c.k-out[out.length-1].k<32)continue;
+    out.push(c);
+  }
+  return out.slice(0,10).map(c=>Math.round(be[c.k].t*100)/100);
+}
+/* hook detection: the first drop after the intro, else the first point after 12s where the song gets loud */
 async function detect(file){
   const ab=await file.arrayBuffer();
   const ctx=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,44100,44100);
@@ -507,7 +528,10 @@ async function detect(file){
   let h=null;
   for(let i=24;i<sm.length&&i/2<Math.min(d*0.5,90);i++)if(sm[i]>=thr){h=Math.max(0,i/2-1);break}
   if(h===null)h=Math.min(30,d*0.2);
-  return {d,h:Math.round(h),...beats(x,sr)};
+  const bt=beats(x,sr),drops=findDrops(x,sr,bt.bpm,bt.off,d);
+  if(drops.length&&bt.bpm){const bar=240/bt.bpm;bt.off=Math.round((drops[0]%bar)*100)/100}   // drops land on the "1": line the bars up with the first one
+  const first=drops.find(t=>t>=12&&t<=Math.min(d*0.6,100));
+  return {d,h:first!==undefined?first:Math.round(h),...bt,drops};
 }
 $('files').addEventListener('change',async e=>{
   const files=[...e.target.files];e.target.value='';
@@ -517,7 +541,7 @@ $('files').addEventListener('change',async e=>{
     n++;myMsg(`Adding ${n} of ${files.length}: finding the hook…`);
     let info={d:0,h:30};
     try{info=await detect(f)}catch(err){myMsg(`Couldn't read "${f.name}". It may not be a supported audio file.`);continue}
-    const rec={id:Date.now()+'-'+Math.random().toString(36).slice(2,7),name:f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').trim(),lang:'Any',h:info.h,d:info.d,bpm:info.bpm,off:info.off,auto:true,added:Date.now(),blob:f};
+    const rec={id:Date.now()+'-'+Math.random().toString(36).slice(2,7),name:f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').trim(),lang:'Any',h:info.h,d:info.d,bpm:info.bpm,off:info.off,drops:info.drops,auto:true,added:Date.now(),blob:f};
     MY.push(rec);await dbPut(rec);renderMy();
   }
   myMsg(`${MY.length} song${MY.length===1?'':'s'} ready. "Play from" is now set to My songs.`);
@@ -525,7 +549,7 @@ $('files').addEventListener('change',async e=>{
 });
 function renderMy(){
   $('mylist').innerHTML=MY.length?MY.map(r=>`<li data-id="${esc(r.id)}">
-    <div class="nm">${esc(r.name)}<small>${fmt(r.d)}${r.bpm?` · ${Math.round(r.bpm)} BPM`:''}${r.auto?' · hook found automatically':''}</small></div>
+    <div class="nm">${esc(r.name)}<small>${fmt(r.d)}${r.bpm?` · ${Math.round(r.bpm)} BPM`:''}${r.drops&&r.drops.length?` · ${r.drops.length} drop${r.drops.length>1?'s':''}`:''}${r.auto?' · hook found automatically':''}</small></div>
     <select data-f="lang" aria-label="Language">${LANGS.map(l=>`<option${l===r.lang?' selected':''}>${l}</option>`).join('')}</select>
     <label>Hook <input type="number" data-f="h" min="0" max="${Math.floor(r.d)}" step="1" inputmode="numeric" value="${r.h}">s</label>
     <button type="button" data-act="pv" aria-label="Preview hook">${IC.play}</button>
@@ -552,12 +576,12 @@ $('mylist').addEventListener('click',e=>{
 });
 
 /* mixer toggle */
-function mixUI(){$('mixBtn').setAttribute('aria-pressed',mix);$('mixBtn').textContent=`Mixer: BPM match ${mix?'on':'off'}`}
+function mixUI(){$('mixBtn').setAttribute('aria-pressed',mix);$('mixBtn').textContent=`Mixer: beat & drop match ${mix?'on':'off'}`}
 mixUI();
 $('mixBtn').addEventListener('click',()=>{
   mix=!mix;LS.set('hookd_mix',mix?'1':'0');mixUI();
   if(mix&&mode!=='my')status('The Mixer works with My songs. YouTube only allows big speed steps, so it can\'t match BPM.');
-  else status(mix?'Mixer on: the next song will be matched to this one\'s BPM.':'Mixer off.');
+  else status(mix?'Mixer on: songs are tempo-matched and each drop lands on the bar.':'Mixer off.');
 });
 
 /* set building from your own songs */
@@ -567,7 +591,7 @@ function buildMySet(text,count){
   for(const [w,ids] of Object.entries(GROUPS))if(t.includes(w))ids.forEach(i=>want.add(i));
   let pool=want.size?MY.filter(r=>r.lang==='Any'||want.has(r.lang.toLowerCase())):MY.slice();
   if(!pool.length)pool=MY.slice();
-  return shuffle(pool).slice(0,count).map(r=>({t:r.name,a:'From your phone',lang:r.lang==='Any'?'Mixed':r.lang,h:r.h,bpm:r.bpm||0,off:r.off||0,blob:r.blob,id:r.id}));
+  return shuffle(pool).slice(0,count).map(r=>({t:r.name,a:'From your phone',lang:r.lang==='Any'?'Mixed':r.lang,h:r.h,bpm:r.bpm||0,off:r.off||0,drops:r.drops||[],blob:r.blob,id:r.id}));
 }
 
 /* playback: two plain audio elements. No Web Audio routing, so phones keep playing when you switch apps.
@@ -615,20 +639,26 @@ function myLoad(i,cross){
   }
   const to=myOther(),from=myAct,cur=queue[idx];
   myFading=true;
-  let rate=1,start=s.h,wait=0,note='';
+  let rate=1,start=s.h,wait=0,note='',dropAt=s.h,drop=false,T=FADE;
   if(mix&&cur&&cur.bpm&&s.bpm){
     const now=EL[from].playbackRate,curBpm=cur.bpm*now;
     rate=[curBpm/s.bpm,curBpm/s.bpm*2,curBpm/s.bpm/2].reduce((a,b)=>Math.abs(b-1)<Math.abs(a-1)?b:a);   // allow half/double time
     if(rate<0.88||rate>1.12){note=` (${Math.round(curBpm)} → ${Math.round(s.bpm)} BPM is too far apart to match)`;rate=1}
     else{
-      const pn=60/s.bpm;start=Math.max(0,s.off+Math.round((s.h-s.off)/pn)*pn);       // land the hook on a beat
-      const pc=60/cur.bpm,tc=EL[from].currentTime;wait=((cur.off+Math.ceil((tc-cur.off)/pc)*pc)-tc)/now;   // wait for the next beat of this song
-      note=` · ${Math.round(curBpm)} BPM, next song sped ${rate>=1?'up':'down'} ${Math.abs(Math.round((rate-1)*100))}% to match`;
+      const pn=60/s.bpm,pc=60/cur.bpm,barC=4*pc;
+      const near=(s.drops||[]).filter(t=>Math.abs(t-s.h)<=8).sort((p,q)=>Math.abs(p-s.h)-Math.abs(q-s.h))[0];
+      dropAt=near!==undefined?near:Math.max(0,s.off+Math.round((s.h-s.off)/pn)*pn);   // the next song's drop, or its hook on a beat
+      let L=16*pc/now>12?8:16;                                   // build-up length in beats
+      while(L>4&&dropAt-L*pn<0)L-=4;
+      start=Math.max(0,dropAt-L*pn);
+      const tc=EL[from].currentTime;wait=((cur.off+Math.ceil((tc-cur.off)/barC)*barC)-tc)/now;   // start on the next bar of this song
+      drop=dropAt-start>1;T=drop?(dropAt-start)/rate:FADE;
+      note=`: ${L}-beat build-up, ${near!==undefined?'drop':'hook'} lands on the bar · ${Math.round(curBpm)} BPM${Math.abs(rate-1)>0.005?`, next song ${rate>=1?'up':'down'} ${Math.abs(Math.round((rate-1)*100))}%`:''}`;
     }
   }
   status(`Mixing into "${s.t}"${note}`);
   setSrc(to,s);EL[to].playbackRate=rate;vol(to,CANVOL?0:1);
-  myFade={from,to,i,start,beatAt:EL[from].currentTime+wait*EL[from].playbackRate,t0:0};
+  myFade={from,to,i,start,dropAt:drop?dropAt:start,drop,T,beatAt:EL[from].currentTime+wait*EL[from].playbackRate,t0:0};
   if(wait<=0.02)fadeBegin();
   else myFadeTimer=setTimeout(()=>{if(myFade&&!myFade.t0)fadeBegin()},wait*1000);   // also caught by myTick if timers are slowed
 }
@@ -641,7 +671,8 @@ function fadeBegin(){
 function fadeEnd(){
   const f=myFade;if(!f)return;
   EL[f.from].pause();EL[f.from].playbackRate=1;vol(f.to,1);
-  myAct=f.to;idx=f.i;myStart=f.start;myFade=null;myFading=false;render();prep(f.i+1);
+  myAct=f.to;idx=f.i;myStart=f.dropAt;myFade=null;          // the play window counts from the drop
+myFading=false;render();prep(f.i+1);
 }
 function prep(j){ if(queue[j])setSrc(myOther(),queue[j]) }     // load the next file early
 function myTick(){
@@ -650,9 +681,15 @@ function myTick(){
   const f=myFade;
   if(f){
     if(!f.t0){ if(EL[f.from].currentTime>=f.beatAt)fadeBegin(); return }
-    const k=Math.min(1,(now-f.t0)/(FADE*1000));
-    vol(f.to,k);vol(f.from,1-k);
-    if(k>=1)fadeEnd();
+    if(f.drop){                                                // follow the next song's own clock to its drop
+      const k=Math.min(1,Math.max(0,(EL[f.to].currentTime-f.start)/(f.dropAt-f.start)));
+      vol(f.to,k<1?0.15+0.65*k:1);vol(f.from,k<0.7?1:Math.max(0,1-(k-0.7)/0.3));   // build-up rises underneath, old song drops out on the drop
+      if(k>=1||now-f.t0>(f.T+4)*1000)fadeEnd();
+    }else{
+      const k=Math.min(1,(now-f.t0)/(FADE*1000));
+      vol(f.to,k);vol(f.from,1-k);
+      if(k>=1)fadeEnd();
+    }
     return;
   }
   const e=EL[myAct],s=queue[idx];if(!e||e.paused||!s)return;
@@ -660,7 +697,8 @@ function myTick(){
   updSeek(e.currentTime,e.duration);
   mediaPos(e);
   const win=Math.min(dur(),(isFinite(e.duration)?e.duration:1e9)-myStart);   // short clips fade out before they end
-  if(e.currentTime-myStart>=win-FADE)myLoad(idx+1,true);
+  const lead=mix&&s.bpm?Math.min(win*0.5,Math.min(12,16*60/(s.bpm*r))+240/s.bpm):FADE;   // a drop mix needs room for the build-up
+  if(e.currentTime-myStart>=win-lead)myLoad(idx+1,true);
 }
 setInterval(myTick,250);                                      // smooth updates while the page is on screen
 function myToggle(){
