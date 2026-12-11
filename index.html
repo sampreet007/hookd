@@ -6,6 +6,13 @@
 <title>HOOKD · party sets that start at the hook</title>
 <meta name="description" content="Describe the room and HOOKD plays a non-stop set of Kannada, Hindi, Punjabi, Tamil and Telugu party songs from YouTube or your own files, each starting at the hook and fading into the next.">
 <meta name="theme-color" content="#0A0F0D">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HOOKD">
 <link rel="preconnect" href="https://www.youtube.com">
 <link rel="preconnect" href="https://i.ytimg.com">
 <link rel="preconnect" href="https://www.google.com">
@@ -47,11 +54,19 @@ svg.i{width:22px;height:22px;fill:currentColor;flex:none}
 .top nav{margin-left:auto;display:flex;gap:4px;overflow-x:auto}
 .top nav a{flex:none;text-decoration:none;color:var(--mute);font-weight:700;font-size:15px;padding:8px 12px;border-radius:999px}
 .top nav a:hover{color:var(--ink);background:var(--raise)}
+.install{min-height:38px;padding:0 14px;font-size:14px;flex:none}
+.install[hidden]{display:none}
+.tip{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:45;max-width:560px;margin:0 auto;padding:14px 16px;border-radius:16px;background:var(--raise);border:1px solid var(--green);font-size:14px;box-shadow:0 18px 40px -12px #000}
+.tip[hidden]{display:none}
+.tip button{float:right;margin-left:12px;background:none;border:0;color:var(--green);font-weight:800;cursor:pointer}
+/* installed app: room for the phone's status bar */
+@media (display-mode:standalone){.top{padding-top:env(safe-area-inset-top)}}
 @media(max-width:520px){.top nav a{padding:8px 9px;font-size:14px}.top nav a[href="#build"]{display:none}}
 </style>
 <header class="top"><div class="wrap bar">
   <a class="logo" href="#build"><i aria-hidden="true"></i>HOOKD</a>
   <nav aria-label="Sections"><a href="#build">Build a set</a><a href="#lists">Song lists</a><a href="#mysongs">My songs</a></nav>
+  <button type="button" class="btn install" id="installBtn" hidden>Install app</button>
 </div></header>
 
 <style>
@@ -233,6 +248,7 @@ footer{padding:28px 0 calc(110px + env(safe-area-inset-bottom));color:var(--mute
 .mini .ctl{width:44px;height:44px}
 .mini .ctl.main{width:50px;height:50px}
 </style>
+<div class="tip" id="tip" hidden role="status"><button type="button" id="tipX">Got it</button><span id="tipText"></span></div>
 <div class="mini" id="mini" hidden>
   <div class="mt" id="miniInfo"><div id="miniT"></div><div id="miniA"></div></div>
   <button class="ctl" id="miniSkip" aria-label="Next song"><svg class="i" viewBox="0 0 24 24"><path d="M5 5.5v13l9.5-6.5zM16 5h3v14h-3z"/></svg></button>
@@ -545,7 +561,7 @@ $('files').addEventListener('change',async e=>{
     MY.push(rec);await dbPut(rec);renderMy();
   }
   myMsg(`${MY.length} song${MY.length===1?'':'s'} ready. "Play from" is now set to My songs.`);
-  $('src').value='my';LS.set('hookd_src','my');srcUI();myBusyAdd=false;
+  $('src').value='my';LS.set('hookd_src','my');srcUI();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});myBusyAdd=false;
 });
 function renderMy(){
   $('mylist').innerHTML=MY.length?MY.map(r=>`<li data-id="${esc(r.id)}">
@@ -743,6 +759,23 @@ setInterval(miniUI,1000);
 $('miniPlay').addEventListener('click',()=>$('playBtn').click());
 $('miniSkip').addEventListener('click',()=>$('skipBtn').click());
 $('miniInfo').addEventListener('click',()=>$('deck').scrollIntoView({behavior:'smooth',block:'start'}));
+
+/* ---------- Installable app ---------- */
+if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let installEvt=null;
+function tip(m){$('tipText').textContent=m;$('tip').hidden=false}
+$('tipX').addEventListener('click',()=>{$('tip').hidden=true});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(!standalone)$('installBtn').hidden=false});
+window.addEventListener('appinstalled',()=>{$('installBtn').hidden=true;installEvt=null;tip('HOOKD is installed. Open it from your home screen.')});
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(isIOS&&!standalone)$('installBtn').hidden=false;            // iPhones have no install prompt: show how instead
+$('installBtn').addEventListener('click',async()=>{
+  if(installEvt){installEvt.prompt();const r=await installEvt.userChoice.catch(()=>null);if(r&&r.outcome==='accepted')$('installBtn').hidden=true;installEvt=null;return}
+  if(isIOS)tip('To install: tap the Share button in Safari, then "Add to Home Screen".');
+  else tip('To install: open your browser menu (⋮) and tap "Install app" or "Add to Home screen".');
+});
+if(standalone&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});   // keep My songs from being cleared by the browser
 }
 </script>
 </body>
