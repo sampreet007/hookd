@@ -41,7 +41,7 @@ svg.i{width:22px;height:22px;fill:currentColor;flex:none}
 .ghost:hover{border-color:var(--green)}
 .ghost:disabled{opacity:.4;cursor:default;border-color:var(--line)}
 .ghost[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--gink)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.booth::before{display:none}}
 </style>
 </head>
 <body>
@@ -85,6 +85,10 @@ textarea:focus,select:focus{border-color:var(--green);outline:none}
 .seg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;background:var(--bg2);border:1px solid var(--line)}
 .seg button{min-height:44px;border:0;border-radius:999px;background:transparent;color:var(--mute);font-weight:800;cursor:pointer;transition:background .2s,color .2s}
 .seg button[aria-pressed=true]{background:var(--green);color:var(--gink)}
+.seg4{grid-template-columns:repeat(4,1fr)}
+.seg4 button{font-size:14px;padding:0 4px;line-height:1.1}
+.chint{margin:8px 2px 0;font-size:13px;color:var(--mute);min-height:1.2em}
+@media(max-width:400px){.seg4 button{font-size:13px}}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 select{width:100%;min-height:46px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:0 12px;font-size:16px;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat}
 .go{width:100%;min-height:56px;font-size:18px}
@@ -105,6 +109,15 @@ select{width:100%;min-height:46px;background:var(--bg2);border:1px solid var(--l
         </div>
         <select id="src" hidden aria-hidden="true" tabindex="-1"><option value="yt">YouTube</option><option value="my">My songs</option></select>
       </div>
+      <div><span class="lbl" id="curveLbl">Energy curve</span>
+        <div class="seg seg4" role="group" aria-labelledby="curveLbl">
+          <button type="button" data-curve="build" aria-pressed="true">Build up</button>
+          <button type="button" data-curve="peak" aria-pressed="false">Peak &amp; cool</button>
+          <button type="button" data-curve="bangers" aria-pressed="false">Bangers</button>
+          <button type="button" data-curve="chill" aria-pressed="false">Chill</button>
+        </div>
+        <p class="chint" id="curveHint"></p>
+      </div>
       <div class="row">
         <label><span class="lbl">Songs</span><select id="count"><option>8</option><option selected>12</option><option>16</option><option>20</option></select></label>
         <label><span class="lbl">Each song plays</span><select id="dur"><option value="45">45 sec</option><option value="60" selected>1 min</option><option value="90">1½ min</option><option value="150">2½ min</option><option value="240">4 min</option></select></label>
@@ -115,8 +128,18 @@ select{width:100%;min-height:46px;background:var(--bg2);border:1px solid var(--l
 
 <style>
 .deck{background:linear-gradient(180deg,var(--raise),var(--card) 46%);border:1px solid var(--line);border-radius:28px;padding:clamp(16px,3vw,26px)}
-.booth{position:relative;width:calc(var(--s)*1.36);height:var(--s);margin:4px auto 6px}
-.stage{position:absolute;left:0;top:0;width:var(--s);height:var(--s);border-radius:16px;overflow:hidden;background:#0C1511;z-index:2;box-shadow:0 24px 50px -18px #000,inset 0 0 0 1px rgba(255,255,255,.06)}
+.booth{position:relative;width:calc(var(--s)*1.36);height:var(--s);margin:4px auto 6px;--pulse:0}
+.booth::before{content:"";position:absolute;left:-4%;top:-10%;width:108%;height:120%;border-radius:50%;background:radial-gradient(closest-side,rgba(52,227,139,.26),rgba(52,227,139,.08) 70%,transparent);opacity:var(--pulse);transform:scale(calc(.88 + var(--pulse)*.16));pointer-events:none}
+.booth.down::before{background:radial-gradient(closest-side,rgba(255,185,58,.26),rgba(52,227,139,.10) 60%,transparent)}
+.beats{display:flex;gap:6px;margin:14px auto 0;max-width:calc(var(--s)*1.36);visibility:hidden}
+.beats.show{visibility:visible}
+.beats i{flex:1;height:6px;border-radius:6px;background:var(--line);transition:background .08s}
+.beats i.on{background:var(--green)}
+.beats i.on:first-child{background:var(--gold)}
+.dropin{position:absolute;left:calc(var(--s)/2);top:-14px;transform:translateX(-50%);white-space:nowrap;z-index:4;box-shadow:0 6px 16px -6px #000;padding:6px 12px;border-radius:999px;background:rgba(10,15,13,.85);border:1px solid var(--green);color:var(--green);font:800 15px/1 Manrope,sans-serif}
+.dropin[hidden]{display:none}
+.dropin.hit{background:var(--green);color:var(--gink)}
+.stage{position:absolute;left:0;top:0;width:var(--s);height:var(--s);border-radius:16px;overflow:hidden;background:#0C1511;z-index:2;box-shadow:0 24px 50px -18px #000,inset 0 0 0 1px rgba(255,255,255,.06),0 0 calc(var(--pulse)*44px) calc(var(--pulse)*3px) rgba(52,227,139,calc(var(--pulse)*.6))}
 .stage .yt{position:absolute;inset:0;transition:opacity .8s}
 .stage .yt iframe{width:100%;height:100%;border:0}
 .stage .yt.off{opacity:0;pointer-events:none}
@@ -158,6 +181,7 @@ select{width:100%;min-height:46px;background:var(--bg2);border:1px solid var(--l
 </style>
   <section class="deck" id="deck" aria-label="Player">
     <div class="booth">
+      <div class="dropin" id="dropIn" hidden></div>
       <div class="rec" id="rec" aria-hidden="true"><i></i></div>
       <div class="stage">
         <div class="yt" id="slotA"><div id="ytA"></div></div>
@@ -165,6 +189,7 @@ select{width:100%;min-height:46px;background:var(--bg2);border:1px solid var(--l
         <div class="idle" id="idle"><b aria-hidden="true">HOOK<br>D</b><span id="idleText">Your set plays here</span></div>
       </div>
     </div>
+    <div class="beats" id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="now">
       <div class="meta"><div class="t" id="nowT">Nothing playing yet</div><div class="a" id="nowA">Describe the room and start a set</div></div>
       <button class="ctl" id="skipBtn" aria-label="Next song" disabled><svg class="i" viewBox="0 0 24 24"><path d="M5 5.5v13l9.5-6.5zM16 5h3v14h-3z"/></svg></button>
@@ -255,7 +280,7 @@ footer{padding:28px 0 calc(110px + env(safe-area-inset-bottom));color:var(--mute
     <ul id="suggList"></ul>
     <div class="ideas" id="ideas"></div>
   </div>
-  <p class="hint">HOOKD finds each song's BPM, bars, drops and energy, then puts your songs in a running order that builds up smoothly. With the Mixer on, the next song's build-up plays under the current one and its drop lands on the bar. Tag each song's language so "Describe the room" picks the right ones, change the seconds if a hook is off, and preview it with the play button.</p>
+  <p class="hint">HOOKD finds each song's BPM, key, bars, drops and energy, then puts your songs in a running order that builds up smoothly. With the Mixer on, the next song's build-up plays under the current one and its drop lands on the bar. Tag each song's language so "Describe the room" picks the right ones, change the seconds if a hook is off, and preview it with the play button.</p>
 </div></section>
 </main>
 <footer><div class="wrap">HOOKD plays official audio through YouTube's player, and your own song files from this phone.</div></footer>
@@ -546,6 +571,37 @@ function findDrops(x,sr,bpm,off,d){
   }
   return out.slice(0,10).map(c=>Math.round(be[c.k].t*100)/100);
 }
+/* key: pitch-class profile from an FFT over the middle of the song, matched against major/minor key profiles */
+function fft(re,im){const n=re.length;
+  for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+  for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);
+    for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<len/2;k++){const p=i+k,q=p+len/2,tr=re[q]*cr-im[q]*ci,ti=re[q]*ci+im[q]*cr;
+      re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti;const nr=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=nr}}}}
+const NOTE=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],MIN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+function keyOf(x,sr){
+  const N=4096,start=Math.floor(x.length*0.2),end=Math.min(x.length,start+sr*90),ch=new Float64Array(12),re=new Float64Array(N),im=new Float64Array(N),w=new Float64Array(N);
+  for(let i=0;i<N;i++)w[i]=0.5-0.5*Math.cos(2*Math.PI*i/N);
+  const bin=new Int8Array(N/2).fill(-1);
+  for(let k=1;k<N/2;k++){const f=k*sr/N;if(f>=65&&f<=2000)bin[k]=((Math.round(12*Math.log2(f/440))+9)%12+12)%12}
+  let frames=0;
+  for(let s=start;s+N<=end;s+=N){
+    for(let i=0;i<N;i++){re[i]=x[s+i]*w[i];im[i]=0}
+    fft(re,im);const fr=new Float64Array(12);
+    for(let k=1;k<N/2;k++)if(bin[k]>=0)fr[bin[k]]+=Math.hypot(re[k],im[k]);
+    const mx=Math.max(...fr)||1;for(let c=0;c<12;c++)ch[c]+=fr[c]/mx;frames++;     // each frame counts equally
+  }
+  if(!frames)return null;
+  const corr=(p,t)=>{let mp=0,mc=0;for(let i=0;i<12;i++){mp+=p[i];mc+=ch[(i+t)%12]}mp/=12;mc/=12;let a=0,b=0,c=0;for(let i=0;i<12;i++){const u=p[i]-mp,v=ch[(i+t)%12]-mc;a+=u*v;b+=u*u;c+=v*v}return a/Math.sqrt(b*c||1)};
+  let best={r:-2};
+  for(let t=0;t<12;t++){const a=corr(MAJ,t),b=corr(MIN,t);if(a>best.r)best={r:a,t,minor:false};if(b>best.r)best={r:b,t,minor:true}}
+  if(best.r<0.72)return null;                                       // no clear key (drums, speech, noise)
+  const rel=best.minor?(best.t+3)%12:best.t,n=((rel*7)%12+7)%12+1;                  // Camelot wheel number
+  return {n,m:best.minor?'A':'B',name:NOTE[best.t]+(best.minor?'m':''),code:n+(best.minor?'A':'B')};
+}
+function keySteps(a,b){                                            // moves round the Camelot wheel; 0–1 sounds smooth
+  if(!a||!b)return null;const d=Math.min(Math.abs(a.n-b.n),12-Math.abs(a.n-b.n));return a.m===b.m?d:d+1;
+}
 /* hook detection: the first drop after the intro, else the first point after 12s where the song gets loud */
 const AN_RATE=11025,AN_MAX=30e6;                               // analyse at a quarter of CD quality (~21 MB for 4 min instead of ~85 MB); skip files over ~30 MB
 async function detect(file){
@@ -560,11 +616,11 @@ async function detect(file){
   let h=null;
   for(let i=24;i<sm.length&&i/2<Math.min(d*0.5,90);i++)if(sm[i]>=thr){h=Math.max(0,i/2-1);break}
   if(h===null)h=Math.min(30,d*0.2);
-  const bt=beats(x,sr),drops=findDrops(x,sr,bt.bpm,bt.off,d);
+  const bt=beats(x,sr),drops=findDrops(x,sr,bt.bpm,bt.off,d),key=keyOf(x,sr);
   if(drops.length&&bt.bpm){const bar=240/bt.bpm;bt.off=Math.round((drops[0]%bar)*100)/100}   // drops land on the "1": line the bars up with the first one
   const first=drops.find(t=>t>=12&&t<=Math.min(d*0.6,100));
   const top=sorted.slice(Math.floor(sorted.length*0.7)),energy=Math.min(1,(top.reduce((p,q)=>p+q,0)/Math.max(1,top.length))/0.35);   // loudness of the busiest 30%
-  return {d,h:first!==undefined?first:Math.round(h),...bt,drops,energy:Math.round(energy*100)/100};
+  return {d,h:first!==undefined?first:Math.round(h),...bt,drops,key,energy:Math.round(energy*100)/100};
 }
 function durationOf(f){                                       // length from the file's header only, no unpacking
   return new Promise(res=>{const a=new Audio(),u=URL.createObjectURL(f),done=v=>{URL.revokeObjectURL(u);res(v)};
@@ -584,7 +640,7 @@ $('files').addEventListener('change',async e=>{
       if(!d){bad++;continue}
       info={d,h:Math.round(Math.min(30,d*0.2)),bpm:0,off:0,drops:[],energy:0};plain++;
     }
-    const rec={id:Date.now()+'-'+Math.random().toString(36).slice(2,7),name:f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').trim(),lang:'Any',h:info.h,d:info.d,bpm:info.bpm,off:info.off,drops:info.drops,energy:info.energy,auto:true,added:Date.now(),blob:f};
+    const rec={id:Date.now()+'-'+Math.random().toString(36).slice(2,7),name:f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').trim(),lang:'Any',h:info.h,d:info.d,bpm:info.bpm,off:info.off,drops:info.drops,energy:info.energy,key:info.key||null,auto:true,added:Date.now(),blob:f};
     MY.push(rec);renderMy();
     await new Promise(r=>setTimeout(r,150));                   // give the phone a moment to free memory before the next song
   }
@@ -595,7 +651,7 @@ $('files').addEventListener('change',async e=>{
 });
 function renderMy(){
   $('mylist').innerHTML=MY.length?MY.map((r,i)=>{const nx=MY[i+1],st=r.bpm&&nx&&nx.bpm?tempoStep(r,nx):null;return `<li data-id="${esc(r.id)}">
-    <div class="nm"><span class="pos">${i+1}</span>${esc(r.name)}<small>${fmt(r.d)}${r.bpm?` · ${Math.round(r.bpm)} BPM`:''}${r.drops&&r.drops.length?` · ${r.drops.length} drop${r.drops.length>1?'s':''}`:''}${r.energy?` · energy ${Math.round(r.energy*10)}/10`:''}${r.auto?' · hook found automatically':''}${st===null?'':Math.abs(st)>12?'<br><b class="nx far">Next song: big tempo jump, plain crossfade</b>':`<br><b class="nx">Next song: ${st>=0?'+':''}${st.toFixed(0)}% tempo</b>`}</small></div>
+    <div class="nm"><span class="pos">${i+1}</span>${esc(r.name)}<small>${fmt(r.d)}${r.bpm?` · ${Math.round(r.bpm)} BPM`:''}${r.drops&&r.drops.length?` · ${r.drops.length} drop${r.drops.length>1?'s':''}`:''}${r.key?` · key ${r.key.code}`:''}${r.energy?` · energy ${Math.round(r.energy*10)}/10`:''}${r.auto?' · hook found automatically':''}${st===null?'':Math.abs(st)>12?'<br><b class="nx far">Next song: big tempo jump, plain crossfade</b>':`<br><b class="nx">Next song: ${st>=0?'+':''}${st.toFixed(0)}% tempo${(()=>{const k=keySteps(r.key,nx.key);return k===null?'':k<=1?' · keys blend':k===2?' · keys OK':' · key clash'})()}</b>`}</small></div>
     <select data-f="lang" aria-label="Language">${LANGS.map(l=>`<option${l===r.lang?' selected':''}>${l}</option>`).join('')}</select>
     <label>Hook <input type="number" data-f="h" min="0" max="${Math.floor(r.d)}" step="1" inputmode="numeric" value="${r.h}">s</label>
     <button type="button" data-act="pv" aria-label="Preview hook">${IC.play}</button>
@@ -642,6 +698,7 @@ function stepCost(a,b){
   if(Math.abs(g)>12)c+=40;                                      // beyond what the Mixer can match
   c+=12*Math.max(0,(a.energy||0)-(b.energy||0));                // avoid energy dips
   if(!(b.drops&&b.drops.length))c+=6;                           // songs with a clear drop mix better
+  const ks=keySteps(a.key,b.key);if(ks!==null)c+=ks<=1?0:ks===2?3:6;   // neighbouring keys on the Camelot wheel blend smoothly
   return c;
 }
 function flowOrder(list){
@@ -662,9 +719,24 @@ function flowOrder(list){
 function arrangeMy(){
   MY=flowOrder(MY);MY.forEach((r,i)=>{r.pos=i});renderMy();suggest();
 }
+let curve=['build','peak','bangers','chill'].includes(LS.get('hookd_curve'))?LS.get('hookd_curve'):'build';
+const CURVES={build:'Starts calm and builds to the biggest songs at the end.',peak:'Builds to a peak about two-thirds in, then winds down.',
+  bangers:'Only your highest-energy songs, kept at full power.',chill:'Only your calmer songs, with gentle changes.'};
+function curveUI(){
+  document.querySelectorAll('[data-curve]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.curve===curve));
+  $('curveHint').textContent=$('src').value==='my'?CURVES[curve]:'Energy curves shape My songs sets. YouTube lists play in their own order.';
+}
+function shapeSet(list){                                       // order a picked set to follow the chosen curve
+  const up=flowOrder(list);
+  if(curve!=='peak'||up.length<4)return up;
+  const down=up.filter((_,i)=>i%3===1).reverse();              // every third song is held back for the cool-down
+  return [...up.filter((_,i)=>i%3!==1),...down];
+}
 function flowNote(q){
   const b=q.filter(s=>s.bpm>0);if(b.length<2)return '';
-  return `Smart order: ${Math.round(b[0].bpm)} → ${Math.round(b[b.length-1].bpm)} BPM, building up`;
+  const lo=Math.round(Math.min(...b.map(s=>s.bpm))),hi=Math.round(Math.max(...b.map(s=>s.bpm)));
+  return {build:`Build up: ${Math.round(b[0].bpm)} → ${Math.round(b[b.length-1].bpm)} BPM`,peak:`Peak & cool: up to ${hi} BPM, then winding down`,
+    bangers:`Bangers: ${q.length} high-energy songs, ${lo}–${hi} BPM`,chill:`Chill: ${q.length} calmer songs, ${lo}–${hi} BPM`}[curve];
 }
 
 function buildMySet(text,count){
@@ -673,7 +745,11 @@ function buildMySet(text,count){
   for(const [w,ids] of Object.entries(GROUPS))if(t.includes(w))ids.forEach(i=>want.add(i));
   let pool=want.size?MY.filter(r=>r.lang==='Any'||want.has(r.lang.toLowerCase())):MY.slice();
   if(!pool.length)pool=MY.slice();
-  return flowOrder(shuffle(pool).slice(0,count)).map(r=>({t:r.name,a:'From your phone',lang:r.lang==='Any'?'Mixed':r.lang,h:r.h,bpm:r.bpm||0,off:r.off||0,drops:r.drops||[],energy:r.energy||0,blob:r.blob,id:r.id}));   // random pick, smart order
+  if((curve==='bangers'||curve==='chill')&&pool.length>=4){      // keep the louder or calmer half of the songs
+    const med=pool.map(r=>r.energy||0).sort((a,b)=>a-b)[Math.floor(pool.length/2)];
+    const f=pool.filter(r=>curve==='bangers'?(r.energy||0)>=med:(r.energy||0)<=med);if(f.length>=2)pool=f;
+  }
+  return shapeSet(shuffle(pool).slice(0,count)).map(r=>({t:r.name,a:'From your phone',lang:r.lang==='Any'?'Mixed':r.lang,h:r.h,bpm:r.bpm||0,off:r.off||0,drops:r.drops||[],energy:r.energy||0,key:r.key||null,blob:r.blob,id:r.id}));   // random pick, shaped by the energy curve
 }
 
 /* playback: two plain audio elements. No Web Audio routing, so phones keep playing when you switch apps.
@@ -839,7 +915,7 @@ if(MS){
 
 
 /* ---------- Play-from switch and the mini player ---------- */
-function srcUI(){document.querySelectorAll('[data-src]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.src===$('src').value))}
+function srcUI(){document.querySelectorAll('[data-src]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.src===$('src').value));try{curveUI()}catch(e){}}
 document.querySelectorAll('[data-src]').forEach(b=>b.addEventListener('click',()=>{$('src').value=b.dataset.src;LS.set('hookd_src',b.dataset.src);srcUI()}));
 srcUI();
 let deckSeen=true;
@@ -908,6 +984,36 @@ function suggest(){
   $('ideas').innerHTML=pool.length?`<p>Song ideas${langs.length?` in ${esc(langs.join(', '))}`:''} from HOOKD's lists (opens the official audio on YouTube):</p>`+
     shuffle(pool).slice(0,6).map(x=>`<a href="https://www.youtube.com/watch?v=${esc(x.v)}" target="_blank" rel="noopener">${esc(x.t)} <span style="color:var(--mute);font-weight:500">&nbsp;· ${esc(x.lang)}</span></a>`).join(''):'';
   $('sugg').hidden=!tips.length&&!pool.length;
+}
+
+/* ---------- Energy curve picker ---------- */
+document.querySelectorAll('[data-curve]').forEach(b=>b.addEventListener('click',()=>{curve=b.dataset.curve;LS.set('hookd_curve',curve);curveUI()}));
+curveUI();
+
+/* ---------- Beat visualiser: pulses on the beat grid HOOKD measured, no audio routing needed ---------- */
+{
+  const booth=document.querySelector('.booth'),dots=[...$('beats').children],calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let lastBeat=-2,lastDrop='';
+  const frame=()=>{
+    requestAnimationFrame(frame);
+    if(document.hidden)return;
+    let p=0,beat=-1,drop='';
+    const s=queue[idx],e=mode==='my'&&EL[myAct];
+    if(e&&playing&&s&&s.bpm&&!e.paused){
+      const per=60/s.bpm,b=(e.currentTime-s.off)/per,ph=b-Math.floor(b);
+      beat=((Math.floor(b)%4)+4)%4;
+      p=Math.exp(-ph*4)*(0.5+0.5*Math.min(1,s.energy||0.6))*(beat===0?1:0.7);
+      if(myFade&&myFade.drop){                                   // drop countdown during a drop mix
+        if(!myFade.t0)drop='Mixing on the next bar';
+        else{const n=queue[myFade.i],left=Math.ceil((myFade.dropAt-EL[myFade.to].currentTime)/(60/n.bpm)-0.02);drop=left>0?`Drop in ${left}`:'Drop!'}
+      }
+    }
+    booth.style.setProperty('--pulse',calm?0:p.toFixed(3));
+    booth.classList.toggle('down',beat===0);
+    if(beat!==lastBeat){dots.forEach((d,i)=>d.classList.toggle('on',i<=beat&&beat>=0));$('beats').classList.toggle('show',beat>=0);lastBeat=beat}
+    if(drop!==lastDrop){$('dropIn').hidden=!drop;$('dropIn').textContent=drop;$('dropIn').classList.toggle('hit',drop==='Drop!');lastDrop=drop}
+  };
+  requestAnimationFrame(frame);
 }
 }
 </script>
