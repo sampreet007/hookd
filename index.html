@@ -107,7 +107,7 @@ select{width:100%;min-height:46px;background:var(--bg2);border:1px solid var(--l
       </div>
       <div class="row">
         <label><span class="lbl">Songs</span><select id="count"><option>8</option><option selected>12</option><option>16</option><option>20</option></select></label>
-        <label><span class="lbl">Each song plays</span><select id="dur"><option value="45">45 sec</option><option value="60" selected>1 min</option><option value="90">1½ min</option><option value="150">2½ min</option></select></label>
+        <label><span class="lbl">Each song plays</span><select id="dur"><option value="45">45 sec</option><option value="60" selected>1 min</option><option value="90">1½ min</option><option value="150">2½ min</option><option value="240">4 min</option></select></label>
       </div>
       <button class="btn go" type="submit">Start the set</button>
     </form>
@@ -174,6 +174,7 @@ select{width:100%;min-height:46px;background:var(--bg2);border:1px solid var(--l
     <div class="times"><span id="tCur">0:00</span><span id="tLen">0:00</span></div>
     <div class="tools">
       <button type="button" class="ghost" id="setStart" disabled>Set as start</button>
+      <button type="button" class="ghost" id="wakeBtn" aria-pressed="true">Keep screen on</button>
       <button type="button" class="ghost" id="mixBtn" aria-pressed="false">Mixer: beat &amp; drop match off</button>
     </div>
     <p class="status" id="status" aria-live="polite"></p>
@@ -219,6 +220,17 @@ select{width:100%;min-height:46px;background:var(--bg2);border:1px solid var(--l
 .mylist .nx{font-weight:700;color:var(--green)}
 .mylist .nx.far{color:var(--gold)}
 #arrangeBtn{margin-left:8px;vertical-align:middle}
+.sugg{margin-top:22px;padding:18px;border-radius:20px;background:var(--card);border:1px solid var(--line)}
+.sugg h3{font-size:26px;margin-bottom:8px}
+.sugg ul{margin:0;padding:0;list-style:none}
+.sugg li{padding:10px 0 10px 18px;border-bottom:1px solid var(--line);font-size:15px;position:relative}
+.sugg li::before{content:"";position:absolute;left:0;top:18px;width:8px;height:8px;border-radius:50%;background:var(--green)}
+.sugg li:last-child{border:0}
+.sugg li small{display:block;color:var(--mute);font-size:13px}
+.ideas{margin-top:12px}
+.ideas p{margin:0 0 8px;font-size:14px;color:var(--mute)}
+.ideas a{display:inline-flex;align-items:center;min-height:38px;margin:0 6px 6px 0;padding:0 14px;border-radius:999px;border:1px solid var(--line);text-decoration:none;font-size:14px;font-weight:700}
+.ideas a:hover{border-color:var(--green)}
 .mylist select{min-height:40px;width:auto;padding-right:30px}
 .mylist label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute);white-space:nowrap}
 .mylist input{width:4.4em;min-height:40px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:0 8px;font-size:16px}
@@ -233,11 +245,16 @@ footer{padding:28px 0 calc(110px + env(safe-area-inset-bottom));color:var(--mute
 </style>
 <section class="band mine" id="mysongs"><div class="wrap mybox">
   <h2>My songs</h2>
-  <p class="sub">Play song files saved on your phone: no ads, instant start, real overlapping crossfades, and it keeps playing when you switch apps. Songs stay saved in this browser.</p>
+  <p class="sub">Play song files saved on your phone: no ads, instant start, real overlapping crossfades, and it keeps playing when you switch apps. Songs are cleared when you refresh or reopen HOOKD.</p>
   <label class="btn"><input type="file" id="files" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus" multiple hidden><svg class="i" viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>Add songs from your phone</label>
   <button type="button" class="ghost" id="arrangeBtn">Re-arrange by beat &amp; drop</button>
   <p class="mystat" id="myMsg" aria-live="polite"></p>
   <ul class="mylist" id="mylist"></ul>
+  <div class="sugg" id="sugg" hidden>
+    <h3>Suggested next songs</h3>
+    <ul id="suggList"></ul>
+    <div class="ideas" id="ideas"></div>
+  </div>
   <p class="hint">HOOKD finds each song's BPM, bars, drops and energy, then puts your songs in a running order that builds up smoothly. With the Mixer on, the next song's build-up plays under the current one and its drop lands on the bar. Tag each song's language so "Describe the room" picks the right ones, change the seconds if a hook is off, and preview it with the play button.</p>
 </div></section>
 </main>
@@ -487,20 +504,10 @@ const myOther=()=>myAct==='A'?'B':'A';
 $('src').addEventListener('change',()=>LS.set('hookd_src',$('src').value));
 $('src').value=LS.get('hookd_src')==='my'?'my':'yt';
 
-/* storage */
-function dbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open('hookd',1);r.onupgradeneeded=()=>r.result.createObjectStore('songs',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-function dbDo(mode,fn){return new Promise((res,rej)=>{if(!db){res(null);return}const tx=db.transaction('songs',mode),st=tx.objectStore('songs'),r=fn(st);tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)})}
-const dbPut=rec=>dbDo('readwrite',st=>st.put(rec)).catch(()=>myMsg('Couldn\'t save that song on this phone (storage may be full). It will play until you close the page.'));
-const dbDel=id=>dbDo('readwrite',st=>st.delete(id)).catch(()=>{});
-(async()=>{
-  try{db=await dbOpen();MY=(await dbDo('readonly',st=>st.getAll()))||[];MY.sort((a,b)=>(a.pos??1e9)-(b.pos??1e9)||a.added-b.added)}
-  catch(e){myMsg('This browser can\'t save songs, so you\'ll need to add them again each visit.')}
-  renderMy();
-  let changed=false;
-  for(const r of MY){ if(r.energy!==undefined)continue;          // analyse songs added before smart ordering
-    try{const info=await detect(r.blob);r.bpm=info.bpm;r.off=info.off;r.drops=info.drops;r.energy=info.energy;if(r.auto)r.h=info.h;changed=true;await dbPut(r);renderMy()}catch(e){r.energy=0} }
-  if(changed||MY.some(r=>r.pos===undefined))arrangeMy();
-})();
+/* My songs live in memory only: refreshing or reopening HOOKD starts with an empty list */
+const dbPut=()=>{},dbDel=()=>{};
+try{indexedDB.deleteDatabase('hookd')}catch(e){}             // remove songs saved by older versions
+renderMy();
 
 /* tempo: onset strength at 100 frames/s, autocorrelation between 70 and 180 BPM, then the beat phase */
 function beats(x,sr){
@@ -570,7 +577,7 @@ $('files').addEventListener('change',async e=>{
   }
   arrangeMy();
   myMsg(`${MY.length} song${MY.length===1?'':'s'} ready and re-arranged by tempo, energy and drops. "Play from" is now set to My songs.`);
-  $('src').value='my';LS.set('hookd_src','my');srcUI();if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});myBusyAdd=false;
+  $('src').value='my';LS.set('hookd_src','my');srcUI();myBusyAdd=false;
 });
 function renderMy(){
   $('mylist').innerHTML=MY.length?MY.map((r,i)=>{const nx=MY[i+1],st=r.bpm&&nx&&nx.bpm?tempoStep(r,nx):null;return `<li data-id="${esc(r.id)}">
@@ -584,14 +591,14 @@ const pv=new Audio();let pvTimer=0,pvId=null;
 function stopPv(){pv.pause();clearTimeout(pvTimer);pvId=null}
 $('mylist').addEventListener('change',e=>{
   const li=e.target.closest('li'),r=li&&MY.find(x=>x.id===li.dataset.id);if(!r)return;
-  if(e.target.dataset.f==='lang')r.lang=e.target.value;
+  if(e.target.dataset.f==='lang'){r.lang=e.target.value;suggest()}
   if(e.target.dataset.f==='h'){r.h=Math.max(0,Math.min(Math.floor(r.d)-5,+e.target.value||0));r.auto=false;e.target.value=r.h}
   dbPut(r);
 });
 $('mylist').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const li=b.closest('li'),r=MY.find(x=>x.id===li.dataset.id);if(!r)return;
-  if(b.dataset.act==='del'){if(pvId===r.id)stopPv();MY=MY.filter(x=>x!==r);dbDel(r.id);MY.forEach((x,i)=>{if(x.pos!==i){x.pos=i;dbPut(x)}});renderMy();return}
+  if(b.dataset.act==='del'){if(pvId===r.id)stopPv();MY=MY.filter(x=>x!==r);MY.forEach((x,i)=>{x.pos=i});renderMy();suggest();return}
   if(b.dataset.act==='pv'){
     if(pvId===r.id){stopPv();return}
     stopPv();if(pv._u)URL.revokeObjectURL(pv._u);pv._u=URL.createObjectURL(r.blob);pv.src=pv._u;pvId=r.id;
@@ -639,7 +646,7 @@ function flowOrder(list){
   return [...path,...rest];
 }
 function arrangeMy(){
-  MY=flowOrder(MY);MY.forEach((r,i)=>{if(r.pos!==i){r.pos=i;dbPut(r)}});renderMy();
+  MY=flowOrder(MY);MY.forEach((r,i)=>{r.pos=i});renderMy();suggest();
 }
 function flowNote(q){
   const b=q.filter(s=>s.bpm>0);if(b.length<2)return '';
@@ -658,24 +665,41 @@ function buildMySet(text,count){
 /* playback: two plain audio elements. No Web Audio routing, so phones keep playing when you switch apps.
    Everything is driven by the songs' own timeupdate events, which keep firing in the background. */
 const CANVOL=(()=>{const a=new Audio();a.volume=0.5;return a.volume===0.5})();   // iPhones ignore volume: they get a quick cut instead of a fade
-let myFade=null,myLastTick=0;
+let myFade=null,myLastTick=0,myRetry=0;
 function vol(k,v){EL[k].volume=Math.max(0,Math.min(1,v))}
+let SILENCE=null;                                             // 1 s of silence, used to wake the second player during the tap
+function silence(){if(SILENCE)return SILENCE;const n=8000,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);
+  for(let i=0;i<n;i++)v.setUint8(44+i,128);return SILENCE=URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function pauseEl(e){if(e&&!e.paused){e._selfAt=performance.now();e.pause()}}  // our own pauses, so the recovery below ignores them
+function prime(){                                             // must run inside the tap: a player that has played once may start later with the screen locked
+  for(const k of ['A','B']){const e=EL[k];if(e._primed)continue;
+    e._primeP=new Promise(res=>{e.addEventListener('playing',()=>{e._primed=true;res()},{once:true});setTimeout(res,1500)});
+    if(!e._id){e.loop=true;e.src=silence();e.volume=0;e.play().catch(()=>{})}}
+}
 function ensureAudio(){
-  if(EL.A)return;
+  if(EL.A){prime();return}
   for(const k of ['A','B']){
     const e=new Audio();e.preload='auto';e.playsInline=true;e.preservesPitch=e.mozPreservesPitch=e.webkitPreservesPitch=true;   // speed changes keep the key
+    e.addEventListener('pause',()=>{                          // the phone paused us (audio focus, power saving): try to carry on
+      if(performance.now()-(e._selfAt||0)<1000)return;
+      if(mode!=='my'||!playing)return;
+      const live=k===myAct||(myFade&&myFade.t0&&k===myFade.to);if(!live)return;
+      setTimeout(()=>{if(playing&&e.paused)e.play().catch(()=>{playing=false;render();status('The phone paused playback. Tap play to carry on.')})},400);
+    });
     e.addEventListener('ended',()=>{if(mode==='my'&&k===myAct&&!myFading&&playing)myLoad(idx+1,false)});
     e.addEventListener('error',()=>{if(mode==='my'&&k===myAct&&playing&&!myFading){status(`Couldn't play "${queue[idx]&&queue[idx].t}", skipped`);myLoad(idx+1,false)}});
     e.addEventListener('timeupdate',myTick);
     EL[k]=e;
   }
+  prime();
 }
-function setSrc(k,s){const e=EL[k];if(e._id===s.id)return;if(e._u)URL.revokeObjectURL(e._u);e._u=s.blob?URL.createObjectURL(s.blob):null;e._id=s.id;e.src=e._u||s.url;e.load()}
+function setSrc(k,s){const e=EL[k];if(e._id===s.id)return;e.loop=false;if(e._u)URL.revokeObjectURL(e._u);e._u=s.blob?URL.createObjectURL(s.blob):null;e._id=s.id;e.src=e._u||s.url;e.load()}
 function seekPlay(k,s,t=s.h){
   const e=EL[k],go=()=>{try{e.currentTime=t}catch(err){}e.play().catch(()=>status('Tap play to start'))};
   e.readyState>=1?go():e.addEventListener('loadedmetadata',go,{once:true});
 }
-function myStopAll(){myFade=null;myFading=false;for(const k of ['A','B'])if(EL[k])EL[k].pause()}
+function myStopAll(){myFade=null;myFading=false;for(const k of ['A','B'])if(EL[k])pauseEl(EL[k])}
 function mySet(q){
   if(!MY.length){status('Add songs in the My songs section first.');$('mysongs').scrollIntoView({behavior:'smooth'});return}
   ensureAudio();                                              // created inside the tap
@@ -731,17 +755,24 @@ function fadeBegin(){
 }
 function fadeEnd(){
   const f=myFade;if(!f)return;
-  EL[f.from].pause();EL[f.from].playbackRate=1;vol(f.to,1);
+  pauseEl(EL[f.from]);EL[f.from].playbackRate=1;vol(f.to,1);
   myAct=f.to;idx=f.i;myStart=f.dropAt;myFade=null;          // the play window counts from the drop
 myFading=false;render();prep(f.i+1);
 }
-function prep(j){ if(queue[j])setSrc(myOther(),queue[j]) }     // load the next file early
+function prep(j){ if(!queue[j])return;const k=myOther(),e=EL[k],go=()=>{if(queue[j]&&myOther()===k&&!myFade)setSrc(k,queue[j])};e._primed||!e._primeP?go():e._primeP.then(go) }     // load the next file early, once its player is awake
 function myTick(){
   if(mode!=='my'||!playing||idx<0)return;
   const now=performance.now(),dt=Math.min(2,(now-(myLastTick||now))/1000);myLastTick=now;
   const f=myFade;
   if(f){
     if(!f.t0){ if(EL[f.from].currentTime>=f.beatAt)fadeBegin(); return }
+    if(EL[f.to].paused&&now-f.t0>1500){
+      EL[f.to].play().catch(()=>{});
+      if(now-f.t0>4000){                                         // still blocked: abandon this mix, keep the current song playing
+        pauseEl(EL[f.to]);vol(f.from,1);myFade=null;myFading=false;myRetry=now+15000;
+        status('The next song was blocked while the phone was locked. Keeping this one going, trying again shortly.');return;
+      }
+    }
     if(f.drop){                                                // follow the next song's own clock to its drop
       const k=Math.min(1,Math.max(0,(EL[f.to].currentTime-f.start)/(f.dropAt-f.start)));
       vol(f.to,k<1?0.15+0.65*k:1);vol(f.from,k<0.7?1:Math.max(0,1-(k-0.7)/0.3));   // build-up rises underneath, old song drops out on the drop
@@ -759,14 +790,14 @@ function myTick(){
   mediaPos(e);
   const win=Math.min(dur(),(isFinite(e.duration)?e.duration:1e9)-myStart);   // short clips fade out before they end
   const lead=mix&&s.bpm?Math.min(win*0.5,Math.min(12,16*60/(s.bpm*r))+240/s.bpm):FADE;   // a drop mix needs room for the build-up
-  if(e.currentTime-myStart>=win-lead)myLoad(idx+1,true);
+  if(e.currentTime-myStart>=win-lead&&now>=myRetry)myLoad(idx+1,true);
 }
 setInterval(myTick,250);                                      // smooth updates while the page is on screen
 function myToggle(){
   if(!playing&&idx>=queue.length){mySet(queue);return}
   playing=!playing;
   const ks=myFade&&myFade.t0?['A','B']:[myAct];
-  ks.forEach(k=>playing?EL[k].play().catch(()=>{}):EL[k].pause());
+  ks.forEach(k=>playing?EL[k].play().catch(()=>{}):pauseEl(EL[k]));
   render();
 }
 
@@ -820,8 +851,50 @@ $('installBtn').addEventListener('click',async()=>{
   if(isIOS)tip('To install: tap the Share button in Safari, then "Add to Home Screen".');
   else tip('To install: open your browser menu (⋮) and tap "Install app" or "Add to Home screen".');
 });
-if(standalone&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});   // keep My songs from being cleared by the browser
 $('arrangeBtn').addEventListener('click',()=>{if(!MY.length){myMsg('Add some songs first.');return}arrangeMy();myMsg('Re-arranged by tempo, energy and drops.')});
+
+/* ---------- Keep playing: screen wake lock and resume ---------- */
+let keepOn=LS.get('hookd_wake')!=='0',wl=null;
+async function wakeOn(){if(!keepOn||wl||!('wakeLock' in navigator)||document.visibilityState!=='visible')return;try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}catch(e){}}
+function wakeOff(){if(wl){wl.release().catch(()=>{});wl=null}}
+function wakeUI(){$('wakeBtn').setAttribute('aria-pressed',keepOn);$('wakeBtn').textContent=keepOn?'Keep screen on: on':'Keep screen on: off';if(!('wakeLock' in navigator))$('wakeBtn').hidden=true}
+wakeUI();
+$('wakeBtn').addEventListener('click',()=>{keepOn=!keepOn;LS.set('hookd_wake',keepOn?'1':'0');wakeUI();keepOn&&playing?wakeOn():wakeOff();
+  status(keepOn?'The screen stays on while a set plays, so the phone won\'t lock and pause it.':'The screen can turn off. My songs keeps playing; YouTube stops when the phone locks.')});
+setInterval(()=>{playing&&idx>=0&&idx<queue.length?wakeOn():wakeOff()},2000);
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible')return;
+  if(playing)wakeOn();
+  if(mode==='my'&&playing&&EL[myAct]&&EL[myAct].paused&&!(myFade&&myFade.t0))EL[myAct].play().catch(()=>{});
+});
+
+/* ---------- Suggested next songs, from the analysis of your songs ---------- */
+function suggest(){
+  const L=MY.filter(r=>r.bpm>0);
+  if(!MY.length){$('sugg').hidden=true;return}
+  const tips=[],B=x=>Math.round(x);
+  for(let i=0;i+1<MY.length;i++){const a=MY[i],b=MY[i+1];if(!(a.bpm&&b.bpm))continue;
+    const st=tempoStep(a,b);if(Math.abs(st)<=12)continue;
+    const bEq=a.bpm*(1+st/100),mid=Math.sqrt(a.bpm*bEq);           // the gap in a's frame (handles half/double time)
+    tips.push([`A song around ${B(mid*0.97)}–${B(mid*1.03)} BPM`,`Bridges "${a.name}" (${B(a.bpm)} BPM) and "${b.name}" (${B(b.bpm)} BPM), which are too far apart to beat-match.`]);
+  }
+  if(L.length){
+    const lo=Math.min(...L.map(r=>r.bpm)),hi=Math.max(...L.map(r=>r.bpm));
+    const hot=L.filter(r=>(r.energy||0)>=0.75).length,calm=L.filter(r=>(r.energy||0)<0.5).length,nod=MY.filter(r=>!(r.drops&&r.drops.length)).length;
+    if(L.length>=3&&!calm)tips.push([`A calmer opener around ${B(lo*0.94)}–${B(lo*0.98)} BPM`,'Every song is already busy. A lighter start gives the set somewhere to build from.']);
+    if(hot<2)tips.push([`1–2 high-energy bangers around ${B(hi*0.98)}–${B(hi*1.05)} BPM`,'Your set needs a peak. Pick songs with a big drop so the Mixer can land them on the bar.']);
+    else tips.push([`A closer around ${B(hi*1.02)}–${B(hi*1.06)} BPM`,'Ends the night slightly faster than your fastest song, so the build keeps going.']);
+    if(nod>=2)tips.push(['Songs with a clear drop',`${nod} of your songs have no clear drop, so their mixes can only line up on the hook.`]);
+  }
+  $('suggList').innerHTML=tips.slice(0,5).map(([t,w])=>`<li>${esc(t)}<small>${esc(w)}</small></li>`).join('');
+  const langs=[...new Set(MY.map(r=>r.lang).filter(l=>l&&l!=='Any'))];
+  const have=MY.map(r=>r.name.toLowerCase());
+  const pool=LISTS.filter(l=>!langs.length||langs.includes(l.lang)).flatMap(l=>l.songs.map(x=>({...x,lang:l.lang})))
+    .filter(x=>!have.some(n=>n.includes(x.t.toLowerCase().split(/\s+/)[0])));
+  $('ideas').innerHTML=pool.length?`<p>Song ideas${langs.length?` in ${esc(langs.join(', '))}`:''} from HOOKD's lists (opens the official audio on YouTube):</p>`+
+    shuffle(pool).slice(0,6).map(x=>`<a href="https://www.youtube.com/watch?v=${esc(x.v)}" target="_blank" rel="noopener">${esc(x.t)} <span style="color:var(--mute);font-weight:500">&nbsp;· ${esc(x.lang)}</span></a>`).join(''):'';
+  $('sugg').hidden=!tips.length&&!pool.length;
+}
 }
 </script>
 </body>
