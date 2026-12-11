@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HOOKD · the party set, handled</title>
-<meta name="description" content="Describe the room and HOOKD plays sets of Hindi, Punjabi, Kannada, Tamil and Telugu party songs, each one starting at the hook and fading into the next.">
+<meta name="description" content="Describe the room and HOOKD plays YouTube, Audius or your own sets of Hindi, Punjabi, Kannada, Tamil and Telugu party songs, each one starting at the hook and fading into the next.">
 <link rel="preconnect" href="https://www.youtube.com">
 <link rel="preconnect" href="https://i.ytimg.com">
 <link rel="preconnect" href="https://www.google.com">
@@ -43,7 +43,7 @@ nav .links a:hover{color:var(--ink)}
 </style>
 <nav><div class="wrap">
   <a class="logo" href="#top">HOOK<b>D</b></a>
-  <div class="links"><a href="#lists">Song lists</a><a href="#mysongs">My songs</a><a href="#how">How it works</a><a href="#build">Build your set</a></div>
+  <div class="links"><a href="#lists">Song lists</a><a href="#mysongs">My songs</a><a href="#audius">Audius</a><a href="#how">How it works</a><a href="#build">Build your set</a></div>
 </div></nav>
 
 <style>
@@ -78,7 +78,7 @@ select{width:100%;min-height:44px;background:#12081f;border:1px solid var(--line
       <div class="row">
         <div class="f"><small>Songs</small><select id="count"><option>8</option><option selected>12</option><option>16</option><option>20</option></select></div>
         <div class="f"><small>Each song plays</small><select id="dur"><option value="45">45 sec</option><option value="60" selected>60 sec</option><option value="90">90 sec</option><option value="150">2½ min</option></select></div>
-        <div class="f"><small>Play on</small><select id="src"><option value="yt">YouTube</option><option value="my">My songs</option></select></div>
+        <div class="f"><small>Play on</small><select id="src"><option value="yt">YouTube</option><option value="my">My songs</option><option value="au">Audius (free, online)</option></select></div>
         <button class="go" type="submit">Start the set</button>
       </div>
       <p class="hint">Tip: mention languages (Kannada, Punjabi…), "wedding" or "south" and HOOKD picks the lists to match.</p>
@@ -96,6 +96,7 @@ select{width:100%;min-height:44px;background:#12081f;border:1px solid var(--line
 .stage .yt{position:absolute;inset:0;transition:opacity .8s}
 .stage .yt iframe{width:100%;height:100%;border:0}
 .stage .yt.off{opacity:0;pointer-events:none}
+#art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:3}
 .idle{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;color:var(--mute);z-index:2}
 .disc{width:min(42%,170px);aspect-ratio:1;border-radius:50%;margin:0 auto 12px;background:repeating-radial-gradient(circle,#1b0f2a 0 3px,#24143a 3px 6px);position:relative;animation:spin 6s linear infinite}
 .disc::after{content:"";position:absolute;inset:34%;border-radius:50%;background:radial-gradient(circle,#160a24 0 14%,var(--pink) 15% 60%,var(--gold) 61%)}
@@ -131,6 +132,7 @@ select{width:100%;min-height:44px;background:#12081f;border:1px solid var(--line
       <div class="stage">
         <div class="yt" id="slotA"><div id="ytA"></div></div>
         <div class="yt off" id="slotB"><div id="ytB"></div></div>
+        <img id="art" alt="" hidden>
         <div class="idle" id="idle"><div><div class="disc"></div>Your set plays here</div></div>
       </div>
       <div class="rec" id="rec" aria-hidden="true"></div>
@@ -174,6 +176,25 @@ select{width:100%;min-height:44px;background:#12081f;border:1px solid var(--line
   <p class="status" id="myMsg"></p>
   <ul class="mylist" id="mylist"></ul>
   <p class="hint">HOOKD guesses where each hook starts by finding where the song first gets loud. Tag each song's language so "Describe the room" can pick the right ones, change the seconds if a hook is off, and tap ▶ to preview it. HOOKD also measures each song's BPM for the Mixer.</p>
+</div></section>
+
+<style>
+.aud{background:linear-gradient(180deg,#1d0f33,var(--bg));border-top:1px solid var(--line)}
+.aud h2{font-size:clamp(30px,4vw,44px);margin-bottom:8px}
+.srch{display:flex;gap:8px;flex-wrap:wrap}
+.srch input{flex:1 1 220px;min-height:48px;background:#12081f;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;color:var(--ink)}
+.srch button{min-height:48px;padding:0 18px;border-radius:12px;border:0;background:var(--gold);color:#1c0b00;font-weight:800;cursor:pointer}
+.aud h3{font-size:18px;margin:22px 0 4px}
+</style>
+<section class="band aud" id="audius"><div class="wrap mybox">
+  <h2>Audius</h2>
+  <p class="sub">A free, open music platform with full songs and no ads. Its Indian music is mostly independent artists plus remixes and mashups uploaded by DJs, not official film releases. Set "Play on" to Audius and HOOKD searches it for your room automatically, or search below and save songs you like.</p>
+  <form class="srch" id="auForm"><input id="auQ" type="search" placeholder="Search Audius, e.g. kannada, punjabi party, bollywood mashup" enterkeyhint="search"><button type="submit">Search</button></form>
+  <p class="status" id="auMsg"></p>
+  <ul class="mylist" id="auRes"></ul>
+  <h3>Saved from Audius</h3>
+  <ul class="mylist" id="auSaved"></ul>
+  <p class="hint">Saved songs are used first when "Play on" is Audius. Tag their language so "Describe the room" picks the right ones. Needs internet; songs play in the background like My songs.</p>
 </div></section>
 
 <style>
@@ -293,6 +314,7 @@ $('form').addEventListener('submit',e=>{
   e.preventDefault();
   const ids=pickLists($('room').value);
   if($('src').value==='my'){mySet(buildMySet($('room').value,+$('count').value));return}
+  if($('src').value==='au'){auSet($('room').value,+$('count').value);return}
   startSet(buildSet(ids,+$('count').value));
 });
 
@@ -319,7 +341,8 @@ $('setStart').addEventListener('click',()=>{
   const s=queue[idx];if(!s)return;
   const t=Math.round(curPos());
   s.h=t;
-  if(mode==='my'){const r=MY.find(x=>x.id===s.id);if(r){r.h=t;r.auto=false;dbPut(r);renderMy()}}
+  if(mode==='my'&&s.url)LS.set('hookd_hook_'+s.id,String(t));
+  else if(mode==='my'){const r=MY.find(x=>x.id===s.id);if(r){r.h=t;r.auto=false;dbPut(r);renderMy()}}
   else{LS.set('hookd_hook_'+s.v,String(t));for(const L of LISTS)for(const x of L.songs)if(x.v===s.v)x.h=t}
   status(`"${s.t}" will now start at ${mmss(t)}`);
 });
@@ -346,7 +369,7 @@ function startSet(q){
   if(!q.length)return;
   if(!rdy.A){pending=q;status('Loading the player…');renderQueue(q,-1);return}
   if(mode==='my')myStopAll();
-  mode='yt';
+  mode='yt';$('art').hidden=true;
   queue=q;fading=null;pre=null;
   P.A.stopVideo();if(rdy.B)P.B.stopVideo();act='A';
   $('idle').style.display='none';playing=true;
@@ -421,10 +444,12 @@ $('skipBtn').addEventListener('click',()=>{if(mode==='my'){if(playing&&!myFading
 
 function render(){
   const s=queue[idx];if(!s)return;
+  $('art').hidden=!(mode==='my'&&s.art);if(mode==='my'&&s.art&&$('art').src!==s.art)$('art').src=s.art;
   $('seek').disabled=$('setStart').disabled=false;
   $('nowT').textContent=s.t;$('nowA').textContent=`${s.a} · ${s.lang}`;
   $('playBtn').textContent=playing?'❚❚':'▶';$('rec').classList.toggle('on',playing);$('playBtn').setAttribute('aria-label',playing?'Pause':'Play');
   renderQueue(queue,idx);
+  if(typeof mediaMeta==='function')mediaMeta(s);
 }
 function renderQueue(q,cur){
   $('queue').innerHTML=q.map((s,i)=>`<li class="${i===cur?'cur':''}"><span class="n">${i+1}</span><span>${esc(s.t)}</span><span class="lg">${esc(s.lang)}</span></li>`).join('');
@@ -433,13 +458,13 @@ function renderQueue(q,cur){
 
 /* ---------- My songs: files from the phone, saved in IndexedDB, crossfaded with Web Audio ---------- */
 const LANGS=['Any','Kannada','Hindi','Punjabi','Tamil','Telugu','English'];
-let MY=[],db=null,AC=null,G={},EL={},myAct='A',myFading=false,myFadeTimer=0,myBusyAdd=false,myStart=0,mix=LS.get('hookd_mix')==='1';
+let MY=[],db=null,EL={},myAct='A',myFading=false,myFadeTimer=0,myBusyAdd=false,myStart=0,mix=LS.get('hookd_mix')==='1';
 const myMsg=m=>{$('myMsg').textContent=m||''};
 const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
 const myOther=()=>myAct==='A'?'B':'A';
 
 $('src').addEventListener('change',()=>LS.set('hookd_src',$('src').value));
-$('src').value=LS.get('hookd_src')==='my'?'my':'yt';
+$('src').value=['my','au'].includes(LS.get('hookd_src'))?LS.get('hookd_src'):'yt';
 
 /* storage */
 function dbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open('hookd',1);r.onupgradeneeded=()=>r.result.createObjectStore('songs',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
@@ -545,31 +570,38 @@ function buildMySet(text,count){
   return shuffle(pool).slice(0,count).map(r=>({t:r.name,a:'From your phone',lang:r.lang==='Any'?'Mixed':r.lang,h:r.h,bpm:r.bpm||0,off:r.off||0,blob:r.blob,id:r.id}));
 }
 
-/* playback: two audio elements through gain nodes, so fades work on iPhone too */
+/* playback: two plain audio elements. No Web Audio routing, so phones keep playing when you switch apps.
+   Everything is driven by the songs' own timeupdate events, which keep firing in the background. */
+const CANVOL=(()=>{const a=new Audio();a.volume=0.5;return a.volume===0.5})();   // iPhones ignore volume: they get a quick cut instead of a fade
+let myFade=null,myLastTick=0;
+function vol(k,v){EL[k].volume=Math.max(0,Math.min(1,v))}
 function ensureAudio(){
-  if(AC)return;
-  AC=new (window.AudioContext||window.webkitAudioContext)();
+  if(EL.A)return;
   for(const k of ['A','B']){
     const e=new Audio();e.preload='auto';e.playsInline=true;e.preservesPitch=e.mozPreservesPitch=e.webkitPreservesPitch=true;   // speed changes keep the key
-    const src=AC.createMediaElementSource(e);G[k]=AC.createGain();src.connect(G[k]).connect(AC.destination);
     e.addEventListener('ended',()=>{if(mode==='my'&&k===myAct&&!myFading&&playing)myLoad(idx+1,false)});
-    e.addEventListener('error',()=>{if(mode==='my'&&k===myAct&&playing){status(`Couldn't play "${queue[idx]&&queue[idx].t}", skipped`);myLoad(idx+1,false)}});
+    e.addEventListener('error',()=>{if(mode==='my'&&k===myAct&&playing&&!myFading){status(`Couldn't play "${queue[idx]&&queue[idx].t}", skipped`);myLoad(idx+1,false)}});
+    e.addEventListener('timeupdate',myTick);
     EL[k]=e;
   }
 }
-function setSrc(k,s){const e=EL[k];if(e._id===s.id)return;if(e._u)URL.revokeObjectURL(e._u);e._u=URL.createObjectURL(s.blob);e._id=s.id;e.src=e._u;e.load()}
+function setSrc(k,s){const e=EL[k];if(e._id===s.id)return;if(e._u)URL.revokeObjectURL(e._u);e._u=s.blob?URL.createObjectURL(s.blob):null;e._id=s.id;e.src=e._u||s.url;e.load()}
 function seekPlay(k,s,t=s.h){
   const e=EL[k],go=()=>{try{e.currentTime=t}catch(err){}e.play().catch(()=>status('Tap play to start'))};
   e.readyState>=1?go():e.addEventListener('loadedmetadata',go,{once:true});
 }
-function myStopAll(){clearTimeout(myFadeTimer);myFading=false;for(const k of ['A','B'])if(EL[k])EL[k].pause()}
+function myStopAll(){myFade=null;myFading=false;for(const k of ['A','B'])if(EL[k])EL[k].pause()}
 function mySet(q){
   if(!MY.length){status('Add songs in the My songs section first.');$('mysongs').scrollIntoView({behavior:'smooth'});return}
-  ensureAudio();AC.resume();                                  // must happen inside the tap
+  ensureAudio();                                              // created inside the tap
+  runSet(q,'Playing from your phone');
+}
+function runSet(q,label){
+  if(!q.length){status('No songs found for that. Try different words.');return}
   if(rdy.A)P.A.stopVideo();if(rdy.B)P.B.stopVideo();
   myStopAll();mode='my';queue=q;idx=-1;fading=null;pre=null;playing=true;myAct='A';
-  G.A.gain.value=1;G.B.gain.value=0;
-  $('idle').style.display='';$('idle').firstElementChild.lastChild.textContent='Playing from your phone';show('none');
+  vol('A',1);vol('B',0);
+  $('idle').style.display='';$('idle').firstElementChild.lastChild.textContent=label;show('none');
   $('playBtn').disabled=$('skipBtn').disabled=false;
   myLoad(0,false);
 }
@@ -577,51 +609,156 @@ function myLoad(i,cross){
   const s=queue[i];
   if(!s){endSet();return}
   if(!cross){
-    G[myAct].gain.cancelScheduledValues(AC.currentTime);G[myAct].gain.value=1;EL[myAct].playbackRate=1;
+    vol(myAct,1);EL[myAct].playbackRate=1;
     setSrc(myAct,s);seekPlay(myAct,s);idx=i;myStart=s.h;render();status(mix&&s.bpm?`${Math.round(s.bpm)} BPM`:'');
-  }else{
-    const to=myOther(),from=myAct,cur=queue[idx];
-    myFading=true;
-    let rate=1,start=s.h,wait=0,note='';
-    if(mix&&cur&&cur.bpm&&s.bpm){
-      const now=EL[from].playbackRate,curBpm=cur.bpm*now;
-      rate=[curBpm/s.bpm,curBpm/s.bpm*2,curBpm/s.bpm/2].reduce((a,b)=>Math.abs(b-1)<Math.abs(a-1)?b:a);   // allow half/double time
-      if(rate<0.88||rate>1.12){note=` (${Math.round(curBpm)} → ${Math.round(s.bpm)} BPM is too far apart to match)`;rate=1}
-      else{
-        const pn=60/s.bpm;start=Math.max(0,s.off+Math.round((s.h-s.off)/pn)*pn);       // land the hook on a beat
-        const pc=60/cur.bpm,tc=EL[from].currentTime;wait=((cur.off+Math.ceil((tc-cur.off)/pc)*pc)-tc)/now;   // wait for the next beat of this song
-        note=` · ${Math.round(curBpm)} BPM, next song sped ${rate>=1?'up':'down'} ${Math.abs(Math.round((rate-1)*100))}% to match`;
-      }
-    }
-    status(`Mixing into "${s.t}"${note}`);
-    setSrc(to,s);EL[to].playbackRate=rate;
-    myFadeTimer=setTimeout(()=>{
-    const t=AC.currentTime;
-    G[to].gain.cancelScheduledValues(t);G[to].gain.setValueAtTime(0,t);G[to].gain.linearRampToValueAtTime(1,t+FADE);
-    G[from].gain.cancelScheduledValues(t);G[from].gain.setValueAtTime(G[from].gain.value,t);G[from].gain.linearRampToValueAtTime(0,t+FADE);
-    seekPlay(to,s,start);
-    myFadeTimer=setTimeout(()=>{EL[from].pause();EL[from].playbackRate=1;myAct=to;idx=i;myStart=start;myFading=false;render();prep(i+1)},FADE*1000);
-    },Math.max(0,wait*1000));
-    return;
+    prep(i+1);return;
   }
-  prep(i+1);
+  const to=myOther(),from=myAct,cur=queue[idx];
+  myFading=true;
+  let rate=1,start=s.h,wait=0,note='';
+  if(mix&&cur&&cur.bpm&&s.bpm){
+    const now=EL[from].playbackRate,curBpm=cur.bpm*now;
+    rate=[curBpm/s.bpm,curBpm/s.bpm*2,curBpm/s.bpm/2].reduce((a,b)=>Math.abs(b-1)<Math.abs(a-1)?b:a);   // allow half/double time
+    if(rate<0.88||rate>1.12){note=` (${Math.round(curBpm)} → ${Math.round(s.bpm)} BPM is too far apart to match)`;rate=1}
+    else{
+      const pn=60/s.bpm;start=Math.max(0,s.off+Math.round((s.h-s.off)/pn)*pn);       // land the hook on a beat
+      const pc=60/cur.bpm,tc=EL[from].currentTime;wait=((cur.off+Math.ceil((tc-cur.off)/pc)*pc)-tc)/now;   // wait for the next beat of this song
+      note=` · ${Math.round(curBpm)} BPM, next song sped ${rate>=1?'up':'down'} ${Math.abs(Math.round((rate-1)*100))}% to match`;
+    }
+  }
+  status(`Mixing into "${s.t}"${note}`);
+  setSrc(to,s);EL[to].playbackRate=rate;vol(to,CANVOL?0:1);
+  myFade={from,to,i,start,beatAt:EL[from].currentTime+wait*EL[from].playbackRate,t0:0};
+  if(wait<=0.02)fadeBegin();
+  else myFadeTimer=setTimeout(()=>{if(myFade&&!myFade.t0)fadeBegin()},wait*1000);   // also caught by myTick if timers are slowed
+}
+function fadeBegin(){
+  const f=myFade;if(!f||f.t0)return;
+  f.t0=performance.now();
+  seekPlay(f.to,queue[f.i],f.start);
+  if(!CANVOL)fadeEnd();                                       // no volume control: switch straight over
+}
+function fadeEnd(){
+  const f=myFade;if(!f)return;
+  EL[f.from].pause();EL[f.from].playbackRate=1;vol(f.to,1);
+  myAct=f.to;idx=f.i;myStart=f.start;myFade=null;myFading=false;render();prep(f.i+1);
 }
 function prep(j){ if(queue[j])setSrc(myOther(),queue[j]) }     // load the next file early
-setInterval(()=>{
-  if(mode!=='my'||!playing||idx<0||myFading)return;
-  const e=EL[myAct],s=queue[idx];if(!e||e.paused)return;
-  const r=e.playbackRate;if(Math.abs(r-1)>0.002)e.playbackRate=r+(r<1?1:-1)*Math.min(0.0025,Math.abs(r-1));   // ease back to normal speed after a matched mix
-  const el=e.currentTime-myStart;
+function myTick(){
+  if(mode!=='my'||!playing||idx<0)return;
+  const now=performance.now(),dt=Math.min(2,(now-(myLastTick||now))/1000);myLastTick=now;
+  const f=myFade;
+  if(f){
+    if(!f.t0){ if(EL[f.from].currentTime>=f.beatAt)fadeBegin(); return }
+    const k=Math.min(1,(now-f.t0)/(FADE*1000));
+    vol(f.to,k);vol(f.from,1-k);
+    if(k>=1)fadeEnd();
+    return;
+  }
+  const e=EL[myAct],s=queue[idx];if(!e||e.paused||!s)return;
+  const r=e.playbackRate;if(Math.abs(r-1)>0.002)e.playbackRate=r+(r<1?1:-1)*Math.min(0.01*dt,Math.abs(r-1));   // ease back to normal speed, about 1% a second
   updSeek(e.currentTime,e.duration);
-  if(el>=dur()-FADE)myLoad(idx+1,true);
-},250);
+  mediaPos(e);
+  if(e.currentTime-myStart>=dur()-FADE)myLoad(idx+1,true);
+}
+setInterval(myTick,250);                                      // smooth updates while the page is on screen
 function myToggle(){
   if(!playing&&idx>=queue.length){mySet(queue);return}
-  playing=!playing;AC.resume();
-  const ks=myFading?['A','B']:[myAct];
+  playing=!playing;
+  const ks=myFade&&myFade.t0?['A','B']:[myAct];
   ks.forEach(k=>playing?EL[k].play().catch(()=>{}):EL[k].pause());
   render();
 }
+
+/* lock-screen and notification controls */
+const ART=(()=>{try{const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');
+  x.fillStyle='#160a24';x.fillRect(0,0,512,512);
+  for(let r=230;r>40;r-=10){x.beginPath();x.arc(256,256,r,0,7);x.fillStyle=r%20?'#24143a':'#1b0f2a';x.fill()}
+  x.beginPath();x.arc(256,256,80,0,7);x.fillStyle='#ffb627';x.fill();x.beginPath();x.arc(256,256,56,0,7);x.fillStyle='#ff4f8b';x.fill();
+  x.beginPath();x.arc(256,256,10,0,7);x.fillStyle='#160a24';x.fill();return c.toDataURL('image/png')}catch(e){return ''}})();
+const MS='mediaSession' in navigator?navigator.mediaSession:null;
+function mediaMeta(s){
+  if(!MS||!s)return;
+  try{MS.metadata=new MediaMetadata({title:s.t,artist:s.a,album:'HOOKD · '+s.lang,artwork:s.art?[{src:s.art,sizes:'480x480',type:'image/jpeg'}]:ART?[{src:ART,sizes:'512x512',type:'image/png'}]:[]})}catch(e){}
+  MS.playbackState=playing?'playing':'paused';
+}
+function mediaPos(e){ if(MS&&MS.setPositionState&&e.duration)try{MS.setPositionState({duration:e.duration,playbackRate:e.playbackRate,position:Math.min(e.currentTime,e.duration)})}catch(err){} }
+if(MS){
+  const on=(a,f)=>{try{MS.setActionHandler(a,f)}catch(e){}};
+  on('play',()=>{if(!playing)$('playBtn').click()});
+  on('pause',()=>{if(playing)$('playBtn').click()});
+  on('nexttrack',()=>$('skipBtn').click());
+  on('seekto',d=>{if(d&&d.seekTime!=null)seekTo(d.seekTime)});
+}
+
+
+/* ---------- Audius: free open music platform. Full songs, BPM included, no key needed ---------- */
+const AU='https://api.audius.co/v1',APP='hookd';
+let auSaved=[];try{auSaved=JSON.parse(LS.get('hookd_au')||'[]')}catch(e){}
+const auMsg=m=>{$('auMsg').textContent=m||''};
+const auSave=()=>LS.set('hookd_au',JSON.stringify(auSaved));
+let auLast=[];
+async function auSearch(q){
+  const r=await fetch(`${AU}/tracks/search?${new URLSearchParams({query:q,app_name:APP})}`);
+  if(!r.ok)throw new Error('Audius didn\'t answer ('+r.status+')');
+  const j=await r.json();
+  return (j.data||[]).filter(t=>t.duration>=90&&t.duration<=480&&t.is_streamable!==false&&!t.stream_conditions)   // skip long DJ mixes and locked tracks
+    .map(t=>({id:'au:'+t.id,t:t.title,a:(t.user&&t.user.name)||'Audius artist',d:t.duration,bpm:t.bpm?Math.round(t.bpm*10)/10:0,art:(t.artwork&&(t.artwork['480x480']||t.artwork['150x150']))||'',lang:'Any'}));
+}
+function auItem(x){                                            // turn a saved/found song into something the player can play
+  const saved=LS.get('hookd_hook_'+x.id);
+  return {...x,lang:x.lang==='Any'?'Mixed':x.lang,h:saved!==null?+saved:Math.min(45,Math.max(15,Math.round(x.d*0.18))),off:0,
+    url:`${AU}/tracks/${x.id.slice(3)}/stream?app_name=${APP}`};
+}
+async function auSet(text,count){
+  ensureAudio();                                              // inside the tap, before waiting on the network
+  status('Finding songs on Audius…');
+  const t=text.toLowerCase(),want=new Set();
+  for(const [id,words] of Object.entries(KEYS))if(words.some(w=>t.includes(w)))want.add(id);
+  for(const [w,ids] of Object.entries(GROUPS))if(t.includes(w))ids.forEach(i=>want.add(i));
+  let pool=auSaved.filter(x=>!want.size||x.lang==='Any'||want.has(x.lang.toLowerCase()));
+  if(pool.length<count){                                      // top up with a live search for the room
+    const Q={kannada:'kannada',hindi:'bollywood party',punjabi:'punjabi',tamil:'tamil kuthu',telugu:'telugu',english:'party pop'};
+    const qs=(want.size?[...want]:Object.keys(Q)).map(id=>Q[id]).filter(Boolean);
+    try{
+      const lists=await Promise.all(qs.map(q=>auSearch(q).catch(()=>[])));
+      const seen=new Set(pool.map(x=>x.id));let k=0;
+      while(pool.length<count&&lists.some(l=>l.length)){const l=lists[k++%lists.length];const x=l.shift();if(x&&!seen.has(x.id)){seen.add(x.id);pool.push(x)}}
+    }catch(e){status('Audius: '+e.message)}
+  }
+  if(!pool.length){status('Couldn\'t reach Audius. Check your internet.');return}
+  runSet(shuffle(pool).slice(0,count).map(auItem),'Playing from Audius');
+}
+function auRow(x,saved){
+  return `<li data-id="${esc(x.id)}"><div class="nm">${esc(x.t)}<small>${esc(x.a)} · ${fmt(x.d)}${x.bpm?` · ${Math.round(x.bpm)} BPM`:''}</small></div>
+    ${saved?`<select data-f="lang" aria-label="Language">${LANGS.map(l=>`<option${l===x.lang?' selected':''}>${l}</option>`).join('')}</select>`:''}
+    <button type="button" data-act="pv" aria-label="Preview">▶</button>
+    <button type="button" data-act="${saved?'del':'add'}" aria-label="${saved?'Remove':'Save'}">${saved?'✕':'＋'}</button></li>`;
+}
+function auRender(){
+  $('auSaved').innerHTML=auSaved.length?auSaved.map(x=>auRow(x,true)).join(''):'<li class="empty">Nothing saved yet. Search above and tap ＋.</li>';
+}
+$('auForm').addEventListener('submit',async e=>{
+  e.preventDefault();const q=$('auQ').value.trim();if(!q)return;
+  auMsg('Searching…');$('auRes').innerHTML='';
+  try{auLast=await auSearch(q);$('auRes').innerHTML=auLast.map(x=>auRow(x,false)).join('');auMsg(auLast.length?`${auLast.length} songs (long DJ mixes are hidden)`:'No songs found. Try other words.')}
+  catch(err){auMsg(err.message+'. Check your internet.')}
+});
+function auClick(e){
+  const b=e.target.closest('button');if(!b)return;
+  const id=b.closest('li').dataset.id,x=auSaved.find(y=>y.id===id)||auLast.find(y=>y.id===id);if(!x)return;
+  if(b.dataset.act==='add'){if(!auSaved.some(y=>y.id===id)){auSaved.push({...x});auSave();auRender()}b.textContent='✓';b.disabled=true}
+  if(b.dataset.act==='del'){auSaved=auSaved.filter(y=>y.id!==id);auSave();auRender()}
+  if(b.dataset.act==='pv'){
+    if(pvId===id){stopPv();return}
+    stopPv();const it=auItem(x);pv.src=it.url;pvId=id;
+    pv.addEventListener('loadedmetadata',()=>{pv.currentTime=it.h;pv.play().catch(()=>{})},{once:true});
+    pvTimer=setTimeout(stopPv,12000);
+  }
+}
+$('auRes').addEventListener('click',auClick);$('auSaved').addEventListener('click',auClick);
+$('auSaved').addEventListener('change',e=>{const id=e.target.closest('li').dataset.id,x=auSaved.find(y=>y.id===id);if(x&&e.target.dataset.f==='lang'){x.lang=e.target.value;auSave()}});
+auRender();
 
 }
 </script>
