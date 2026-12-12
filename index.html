@@ -501,19 +501,32 @@ function onState(k,st){
   if(k===act&&st===1&&!fading&&t0Load){status(`Started in ${((performance.now()-t0Load)/1000).toFixed(1)}s`);t0Load=0}
   if(mode==='yt'&&k===act&&st===0&&!fading&&playing)load(idx+1,false);
 }
+function swapIn(i,code){                                       // a song that won't play: another song of the same language and genre takes its place
+  const s=queue[i];if(!s)return false;
+  if((code===100||code===101||code===150)&&typeof markBad==='function')markBad(s.v);   // definitely unplayable here: leave it out next time
+  const r=typeof replacement==='function'?replacement(s):null;
+  if(!r){queue.splice(i,1);return false}
+  queue[i]=r;return true;
+}
 function onErr(k,code){
   if(mode!=='yt')return;
-  if(++fails>=4){watch=null;fading=null;pre=null;playing=false;render();status(code===101||code===150?`YouTube wouldn't play the last ${fails} songs here: their owners only allow them on YouTube itself (code ${code}). Tap ▶ to try the next ones, or pick another genre.`:`YouTube wouldn't play the last ${fails} songs (code ${code}). `+YT_BLOCKED);return}
-  if(pre&&k===pre.k){status(`Skipped "${queue[pre.i].t}" (can't be embedded)`);queue.splice(pre.i,1);pre=null;renderQueue(queue,idx);return}
-  if(fading&&k===fading.to){const n=fading.i+1;status(`Skipped "${queue[fading.i].t}" (can't be embedded)`);fading=null;load(n,true);return}
-  if(k===act){status(`Skipped "${queue[idx].t}" (can't be embedded)`);load(idx+1,false)}
+  const why=code===101||code===150?'its owner only allows it on YouTube':'it wouldn\'t play here';
+  if(pre&&k===pre.k){                                            // the next song failed while loading: the current one keeps playing
+    const i=pre.i,t=(queue[i]||{}).t;pre=null;swapIn(i,code);renderQueue(queue,idx);status(`Swapped "${t}" for another song: ${why}`);return}
+  if(fading&&k===fading.to){
+    const i=fading.i,t=(queue[i]||{}).t;fading=null;swapIn(i,code);renderQueue(queue,idx);status(`Swapped "${t}" for another song: ${why}`);
+    if(queue[i])load(i,true);return}                              // no song left: the current one plays out, then the set ends
+  if(k===act){                                                    // nothing is playing: only this can stall the set
+    if(++fails>=8){watch=null;pre=null;playing=false;render();status(code===101||code===150?`YouTube wouldn't play the last ${fails} songs here: their owners only allow them on YouTube itself (code ${code}). Tap ▶ to try more, or pick another genre.`:`YouTube wouldn't play the last ${fails} songs (code ${code}). `+YT_BLOCKED);return}
+    const t=(queue[idx]||{}).t;swapIn(idx,code);status(`Swapped "${t}" for another song: ${why}`);load(idx,false);
+  }
 }
 function endSet(){$('seek').disabled=$('setStart').disabled=true;if(mode==='my')myStopAll();playing=false;idx=queue.length;$('rec').classList.remove('on');fading=null;pre=null;$('playBtn').innerHTML=IC.play;$('miniPlay').innerHTML=IC.play;$('miniT').textContent='Set finished';$('nowT').textContent='Set finished';$('nowA').textContent='Tap New set to build another';miniUI()}
 
 setInterval(()=>{
   if(mode!=='yt'||!playing||idx<0)return;
   if(fading){
-    if(!fading.t0){ if(performance.now()-fading.asked>8000){const n=fading.i+1;P[fading.to].stopVideo();fading=null;load(n,true)} return }
+    if(!fading.t0){ if(performance.now()-fading.asked>8000){const i=fading.i;P[fading.to].stopVideo();fading=null;swapIn(i,'slow');renderQueue(queue,idx);if(queue[i])load(i,true)} return }
     const k=Math.min(1,(performance.now()-fading.t0)/(FADE*1000));
     P[fading.from].setVolume(Math.round(100*(1-k)));P[fading.to].setVolume(Math.round(100*k));
     if(k>=1){P[fading.from].stopVideo();act=fading.to;idx=fading.i;ytStart=queue[idx].h;fading=null;render()}
@@ -537,7 +550,7 @@ $('playBtn').addEventListener('click',()=>{
   if(mode==='my'){myToggle();return}
   if(!playing&&idx>=queue.length&&!fading){startSet(queue);return}
   if(needTap){needTap=false;playing=true;watch={i:idx,t:performance.now()};t0Load=performance.now();P[act].unMute();P[act].setVolume(100);P[act].playVideo();render();status('Starting…');return}
-  if(!playing&&fails>=4&&!fading){fails=0;load(idx+1>=queue.length?0:idx+1,false);playing=true;render();return}   // try again after a run of failures
+  if(!playing&&fails>=8&&!fading){fails=0;swapIn(idx,0);playing=true;load(Math.min(idx,queue.length-1),false);render();return}   // try again after a run of failures
   playing=!playing;
   const ks=fading?[fading.from,fading.to]:[act];
   ks.forEach(k=>playing?P[k].playVideo():P[k].pauseVideo());
@@ -1186,6 +1199,15 @@ const ytKey=(l,g)=>'hookd_yt_'+l+'|'+g;
 /* the nightly catalogue: YouTube songs for every language and genre, found once a night for everyone */
 const CAT_URLS=['catalog.json','https://raw.githubusercontent.com/sampreet007/hookd/main/catalog.json'];
 let CAT=null,catP=null;
+function badSet(){try{return new Set(JSON.parse(LS.get('hookd_bad')||'[]'))}catch(e){return new Set()}}
+function markBad(v){if(!v)return;const b=[...badSet()].filter(x=>x!==v);b.push(v);LS.set('hookd_bad',JSON.stringify(b.slice(-500)))}
+function replacement(s){                                         // same language and genre first, then same language, then anything picked
+  const used=new Set(queue.map(keyOfSong)),bad=badSet(),ok=x=>x.v&&!used.has(x.v)&&!bad.has(x.v),m=matches();
+  for(const f of [x=>x.lang===s.lang&&x.g===s.g,x=>x.lang===s.lang&&m.includes(x),x=>m.includes(x),x=>x.lang===s.lang,x=>selLangs.has(x.lang)]){   // the set keeps its length even when a genre runs out
+    const c=POOL.filter(x=>ok(x)&&f(x));if(c.length)return c[Math.floor(Math.random()*c.length)];
+  }
+  return null;
+}
 function loadCatalog(){
   return catP||(catP=(async()=>{
     for(const u of CAT_URLS){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);const r=await fetch(u,{cache:'no-cache',signal:ac.signal});clearTimeout(tm);if(r.ok){const j=await r.json();if(j&&j.songs){for(const k in j.songs){const [l,g]=k.split('|');j.songs[k]=j.songs[k].map(x=>tidySong(x,l,g)).filter(Boolean)}CAT=j;LS.set('hookd_catalog',JSON.stringify(j));return}}}catch(e){}}
@@ -1268,6 +1290,7 @@ $('genreGo').addEventListener('click',async()=>{
 /* ---------- Your set ---------- */
 function makeSet(){
   const n=+$('count').value;let m=matches();
+  if(SRC!=='my'){const bad=badSet();m=m.filter(s=>!s.v||!bad.has(s.v))}   // songs that wouldn't play on this phone before
   if(SRC==='my'){
     if((curve==='bangers'||curve==='chill')&&m.length>=4){const med=m.map(r=>r.energy||0).sort((a,b)=>a-b)[Math.floor(m.length/2)];const f=m.filter(r=>curve==='bangers'?(r.energy||0)>=med:(r.energy||0)<=med);if(f.length>=2)m=f}
     SET=shapeSet(shuffle(m.slice()).slice(0,n));return;
