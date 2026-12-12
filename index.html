@@ -221,6 +221,9 @@ select:focus{border-color:var(--green);outline:none}
 .queue .lg{margin-left:auto;font-size:12px;flex:none;text-align:right}
 @media(max-width:420px){.rec.on{transform:translateX(4%)}}
 
+.credit{padding:28px 0 calc(28px + env(safe-area-inset-bottom));border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+.credit b{color:var(--ink);font-weight:800}
+body.mini-on .credit{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .mini{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-radius:20px;background:rgba(26,38,32,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);box-shadow:0 18px 40px -12px #000;max-width:620px;margin:0 auto;transition:transform .35s,opacity .35s}
 .mini[hidden]{display:flex;transform:translateY(140%);opacity:0;pointer-events:none}
 .mini .mt{flex:1;cursor:pointer}
@@ -343,6 +346,7 @@ select:focus{border-color:var(--green);outline:none}
   </section>
 </div></section>
 </main>
+<footer class="credit"><div class="col">HOOKD by <b>Sampreet</b></div></footer>
 
 <div class="tip" id="tip" hidden role="status"><button type="button" id="tipX">Got it</button><span id="tipText"></span></div>
 <div class="mini" id="mini" hidden>
