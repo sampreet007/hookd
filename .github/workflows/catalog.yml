@@ -9,22 +9,13 @@ concurrency: catalog
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Get songs and India charts from YouTube Music
-        continue-on-error: true    # unofficial: if it breaks, the catalogue is built from YouTube search alone
-        run: |
-          pip install --quiet ytmusicapi
-          node scripts/build-catalog.mjs --combos > combos.json
-          python scripts/ytm_fetch.py combos.json > ytm-raw.json
-      - name: Check every song with the YouTube Data API and build the catalogue
+      - name: Search YouTube for every language and genre
         run: node scripts/build-catalog.mjs
         env:
           YT_SERVER_KEY: ${{ secrets.YT_SERVER_KEY }}
