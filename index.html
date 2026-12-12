@@ -1108,6 +1108,7 @@ const hookGuess=d=>Math.round(Math.max(0,Math.min(50,(d||200)*0.22)));     // mo
 
 /* ---------- Google sign-in (read-only YouTube access) ---------- */
 let tok=null,tokExp=0,gisP=null,tc=null,tcb=null;
+const YT_SCOPE='https://www.googleapis.com/auth/youtube.readonly';
 const live=()=>tok&&Date.now()<tokExp;
 function gis(){return gisP||(gisP=new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2){res();return}
   const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=res;sc.onerror=()=>{gisP=null;rej(new Error('load'))};document.head.appendChild(sc)}))}
@@ -1115,8 +1116,11 @@ function signIn(cb){                                           // call from a ta
   if(!GOOGLE_CLIENT_ID){startMsg('Google sign-in isn\'t set up yet. Add your Google client ID to HOOKD first (see the setup guide), or continue without signing in.',true);return}
   if(live()){cb();return}
   const run=()=>{
-    if(!tc)tc=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:'https://www.googleapis.com/auth/youtube.readonly',
+    if(!tc)tc=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:YT_SCOPE,
       callback:r=>{if(r.error){startMsg('Google sign-in didn\'t finish: '+r.error,true);return}
+        const o=google.accounts.oauth2;
+        if(o.hasGrantedAllScopes&&!o.hasGrantedAllScopes(r,YT_SCOPE)){tok=null;try{localStorage.removeItem('hookd_signed')}catch(e){}
+          startMsg('HOOKD wasn\'t given permission to see your YouTube playlists. Tap sign in again and tick the box for "View your YouTube account".',true);return}
         tok=r.access_token;tokExp=Date.now()+((+r.expires_in||3600)-60)*1000;LS.set('hookd_signed','1');const f=tcb;tcb=null;f&&f()},
       error_callback:e=>startMsg(e&&e.type==='popup_closed'?'Sign-in was closed before it finished.':'Google sign-in failed. Check that pop-ups are allowed.',true)});
     tcb=cb;tc.requestAccessToken({prompt:LS.get('hookd_signed')?'':'consent'});
@@ -1125,8 +1129,22 @@ function signIn(cb){                                           // call from a ta
 }
 async function yt(path,params){
   const u=new URL('https://www.googleapis.com/youtube/v3/'+path);for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);
-  const r=await fetch(u,{headers:{Authorization:'Bearer '+tok}});const j=await r.json().catch(()=>({}));
-  if(!r.ok){const m=j.error&&j.error.message||('error '+r.status);throw new Error(/quota/i.test(m)?'YouTube\'s daily limit for HOOKD is used up. Try again tomorrow.':m)}
+  let r;
+  try{r=await fetch(u,{headers:{Authorization:'Bearer '+tok}})}catch(e){throw new Error('HOOKD couldn\'t reach YouTube. Check your internet connection, or turn off an ad blocker for this site.')}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){
+    const er=j.error||{},why=((er.errors||[])[0]||{}).reason||((er.details||[]).find(d=>d.reason)||{}).reason||er.status||('HTTP '+r.status),m=er.message||'';
+    const say={insufficientPermissions:'HOOKD wasn\'t given permission to see your YouTube account. Tap Sign in with Google again and tick the box for "View your YouTube account".',
+      ACCESS_TOKEN_SCOPE_INSUFFICIENT:'HOOKD wasn\'t given permission to see your YouTube account. Tap Sign in with Google again and tick the box for "View your YouTube account".',
+      accessNotConfigured:'The YouTube Data API isn\'t on for the Google Cloud project that this sign-in belongs to, or it was switched on only a few minutes ago. Check the project, wait 5 minutes and try again.',
+      SERVICE_DISABLED:'The YouTube Data API isn\'t on for the Google Cloud project that this sign-in belongs to, or it was switched on only a few minutes ago. Check the project, wait 5 minutes and try again.',
+      youtubeSignupRequired:'This Google account doesn\'t have a YouTube channel yet. Sign in with the account you use on YouTube, or create a free channel at youtube.com and try again.',
+      channelNotFound:'This Google account doesn\'t have a YouTube channel yet. Sign in with the account you use on YouTube, or create a free channel at youtube.com and try again.',
+      quotaExceeded:'YouTube\'s daily limit for HOOKD is used up. Try again tomorrow.',dailyLimitExceeded:'YouTube\'s daily limit for HOOKD is used up. Try again tomorrow.',
+      authError:'Your Google sign-in expired. Tap sign in again.',UNAUTHENTICATED:'Your Google sign-in expired. Tap sign in again.'}[why];
+    if(r.status===401||/insufficient|SCOPE/i.test(why)){tok=null;tokExp=0;try{localStorage.removeItem('hookd_signed')}catch(e){}}   // next tap asks Google again, with the permission screen
+    throw new Error((say||m||'YouTube returned an error.')+` (code: ${why})`);
+  }
   return j;
 }
 let PLS=[];
