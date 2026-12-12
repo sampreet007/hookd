@@ -497,7 +497,7 @@ function show(k){$('slotA').classList.toggle('off',k!=='A');$('slotB').classList
 function onState(k,st){
   if(pre&&k===pre.k&&st===1&&!pre.ready){pre.ready=true;P[k].pauseVideo();return}
   if(fading&&k===fading.to&&st===1&&!fading.t0){fading.t0=performance.now();show(k);status(`Mixed in after ${((fading.t0-fading.asked)/1000).toFixed(1)}s`)}
-  if(st===1){fails=0;if(k===act){watch=null;needTap=false}}
+  if(st===1){fails=0;if(k===act){watch=null;needTap=false;if(!playing&&!fading&&mode==='yt'){playing=true;render();status('')}}}   // it's playing, whatever we thought: carry on with the set
   if(k===act&&st===1&&!fading&&t0Load){status(`Started in ${((performance.now()-t0Load)/1000).toFixed(1)}s`);t0Load=0}
   if(mode==='yt'&&k===act&&st===0&&!fading&&playing)load(idx+1,false);
 }
@@ -522,7 +522,7 @@ setInterval(()=>{
   const p=P[act],s=queue[idx];
   if(watch&&p.getPlayerState){                                   // the song hasn't started yet
     const st=p.getPlayerState(),wait=performance.now()-watch.t;
-    if(wait>5000&&(st===-1||st===5||st===2)&&!needTap){needTap=true;playing=false;render();status('Tap ▶ to start the music. This browser didn\'t let it start by itself.');return}
+    if(wait>10000&&(st===-1||st===5||st===2)&&!needTap){needTap=true;playing=false;render();status('Tap ▶ to start the music. This browser didn\'t let it start by itself.');return}
     if(wait>15000&&st!==1&&!needTap){watch=null;onErr(act,'timeout');return}
   }
   if(!p.getCurrentTime||p.getPlayerState()!==1)return;
@@ -1060,6 +1060,7 @@ function ytWords(l,g){
 const INDIC=/[\u0900-\u0DFF]/;
 function tidySong(x,l,g){                                       // title-only check, also run on saved catalogues: drops non-songs, fixes devotional tags
   if(COMPILATION.test(x.t)||NOT_SONG.test(x.t))return null;
+  x={...x,t:cleanTitle(x.t)};
   if(l==='English'){const gl=guessLang({title:x.t,channel:x.a});if(INDIC.test(x.t)||gl!=='English'&&gl!=='Other')return null}
   return guessGenre(x.t)==='Devotional'&&g!=='Devotional'?{...x,g:'Devotional'}:x;
 }
