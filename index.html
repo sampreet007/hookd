@@ -6,6 +6,17 @@
 <title>HOOKD · party sets that start at the hook</title>
 <meta name="description" content="Pick a language and genre and HOOKD plays a non-stop set from your YouTube playlists, your own song files or its own lists, each song starting at the hook and mixing into the next.">
 <meta name="theme-color" content="#0A0F0D">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HOOKD">
+<meta property="og:title" content="HOOKD by Sampreet: party sets that drop straight into the hook">
+<meta property="og:description" content="Pick a language and a vibe, and HOOKD builds a non-stop Indian party set. Every song starts at the hook and mixes into the next.">
+<meta property="og:url" content="https://sampreet007.github.io/hookd/">
+<meta property="og:image" content="https://sampreet007.github.io/hookd/og-image.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="HOOKD: Drop straight into the hook. A record sleeve with a Next drop countdown.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -54,6 +65,7 @@ svg.i{width:22px;height:22px;fill:currentColor;flex:none}
 .back{width:42px;height:42px;margin-left:-8px;border-radius:50%;border:0;background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer}
 .back:hover{background:var(--raise)}
 .back[hidden]{display:none}
+.share{margin-left:0;color:var(--green)}
 .steps{flex:1;display:flex;gap:6px;max-width:220px;margin-left:auto}
 .steps[hidden]{display:none}
 .steps i{flex:1;height:4px;border-radius:4px;background:var(--line)}
@@ -240,6 +252,7 @@ body.mini-on .credit{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
   <a class="logo" href="#start"><i aria-hidden="true"></i>HOOKD</a>
   <div class="steps" id="steps" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div>
   <span class="spacer" id="spacer"></span>
+  <button type="button" class="back share" id="shareBtn" aria-label="Share HOOKD"><svg class="i" viewBox="0 0 24 24"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg></button>
   <button type="button" class="btn install" id="installBtn" hidden>Install app</button>
 </div></header>
 
@@ -316,7 +329,7 @@ body.mini-on .credit{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 
 <!-- 5. Player -->
 <section class="screen" id="scr-play" aria-labelledby="h-play"><div class="col">
-  <div class="ptop"><h2 id="h-play" tabindex="-1">Now playing</h2><button type="button" class="ghost" id="newSet">New set</button></div>
+  <div class="ptop"><h2 id="h-play" tabindex="-1">Now playing</h2><span style="display:flex;gap:8px"><button type="button" class="ghost" id="shareSet">Share</button><button type="button" class="ghost" id="newSet">New set</button></span></div>
   <section class="deck" id="deck" aria-label="Player">
     <div class="booth">
       <div class="dropin" id="dropIn" hidden></div>
@@ -1260,6 +1273,15 @@ $('playSet').addEventListener('click',()=>{
   go('play');
 });
 $('newSet').addEventListener('click',()=>go(POOL.length?'lang':'start'));
+
+/* ---------- Share: the phone's share menu (WhatsApp included), or WhatsApp directly ---------- */
+const SHARE_URL='https://sampreet007.github.io/hookd/';
+async function shareHookd(){
+  const s=queue[idx],text=route==='play'&&s?`I'm playing "${s.t}" on HOOKD: non-stop Indian party sets that drop straight into the hook. Try it:`:'HOOKD: non-stop Indian party sets that drop straight into the hook. Pick a language and a vibe, and it builds the set for you. Try it:';
+  if(navigator.share){try{await navigator.share({title:'HOOKD',text,url:SHARE_URL});return}catch(e){if(e&&e.name==='AbortError')return}}
+  window.open('https://wa.me/?text='+encodeURIComponent(text+' '+SHARE_URL),'_blank','noopener');
+}
+$('shareBtn').addEventListener('click',shareHookd);$('shareSet').addEventListener('click',shareHookd);
 
 /* ---------- Stay in this genre ---------- */
 function stayUI(){$('stayBtn').setAttribute('aria-pressed',stay);$('stayBtn').textContent=`Stay in this genre: ${stay?'on':'off'}`}
