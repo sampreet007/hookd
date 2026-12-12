@@ -1,7 +1,7 @@
 /* HOOKD offline helper.
    The app itself: network first, so updates pushed to GitHub show up straight away; the saved copy is used offline.
    Fonts: saved after the first visit. YouTube and everything else: always from the network. */
-const VERSION = 'hookd-v7';
+const VERSION = 'hookd-v8';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
