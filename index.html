@@ -1004,7 +1004,7 @@ function showScreen(r){
   miniUI();
 }
 
-/* ---------- Language and genre guesses ---------- */
+/* ==== SHARED-DETECT-START: song detection, also used by scripts/build-catalog.mjs for the nightly catalogue. Keep it free of page code. ==== */
 const SCRIPT=[[/[ಀ-೿]/,'Kannada'],[/[ఀ-౿]/,'Telugu'],[/[஀-௿]/,'Tamil'],[/[ഀ-ൿ]/,'Malayalam'],[/[਀-੿]/,'Punjabi'],[/[ऀ-ॿ]/,'Hindi']];
 const LWORD={Kannada:/\b(kannada|sandalwood)\b/i,Telugu:/\b(telugu|tollywood)\b/i,Tamil:/\b(tamil|kollywood)\b/i,Malayalam:/\b(malayalam|mollywood)\b/i,Punjabi:/\b(punjabi)\b/i,Hindi:/\b(hindi|bollywood)\b/i,English:/\b(english)\b/i};
 const CHAN={Kannada:['anand audio','prk audio','jhankar music','a2 music','d beats','mrt music','saregama kannada','lahari music kannada'],
@@ -1028,6 +1028,31 @@ const GRULES=[['Devotional',/\b(devotional|bhajans?|aarti|bhakti|bhakthi|mantra|
   ['Kuthu',/\b(kuthu|gaana)\b/i],['Bhangra',/\b(bhangra|dhol|giddha)\b/i],['Hip-hop',/\b(rap|hip ?-?hop)\b/i],['Mass',/\b(mass|bgm|whistle|theme song)\b/i],
   ['Romantic',/\b(romantic|love|ishq|pyaa?r|prema|preethi|kadhal|melody|duet)\b/i],['Party',/\b(party|dance|item song|club|dhamaka|naach|thumka|wedding|sangeet)\b/i]];
 function guessGenre(text){for(const [g,re] of GRULES)if(re.test(text))return g;return 'Other'}
+
+const isoSec=t=>{const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(t||'');return m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0};
+function cleanTitle(t){
+  let x=t.split(/\s[|｜]\s/)[0];
+  x=x.replace(/[([](?:[^)\]]*\b(official|lyric|lyrical|full|video|audio|4k|hd|song|from)\b[^)\]]*)[)\]]/gi,'').replace(/#\S+/g,'').replace(/\s{2,}/g,' ').trim();
+  return (x||t).slice(0,90);
+}
+const COMPILATION=/\b(jukebox|non ?-?stop|back ?to ?back|all songs|full album|audio songs|video songs|top \d+|\d+ songs|songs collection|mashup 20\d\d)\b/i;
+const YT_LANGS=['Kannada','Hindi','Punjabi','Tamil','Telugu','Malayalam','English'];
+function wantedFor(l){const base=['Party','Romantic','Remix','Chill','Folk'];return l==='Punjabi'?['Bhangra',...base]:l==='Tamil'?['Kuthu',...base]:l==='Telugu'||l==='Kannada'?['Mass',...base]:base}
+function ytGenres(l){return [...wantedFor(l),...(['Hindi','Punjabi','English','Tamil'].includes(l)?['Hip-hop']:[]),'Devotional']}
+function ytWords(l,g){
+  const w={Party:'party song',Mass:'mass song',Kuthu:'kuthu song',Bhangra:'bhangra song','Hip-hop':'rap song',Romantic:'romantic song',Remix:'dj remix song',
+    Folk:l==='Kannada'?'janapada song':l==='Hindi'?'folk song':'folk song',Chill:'lofi song',Devotional:'devotional song'}[g]||g+' song';
+  return `${l} ${w} -jukebox -nonstop -"non stop" -"back to back"`;
+}
+function pickSong(v,want){                                     // one YouTube video → a song for HOOKD, or null if it doesn't fit
+  const sn=v.snippet,d=isoSec(v.contentDetails.duration),raw=sn.title;
+  if(d<90||d>480||v.status.embeddable===false||v.status.privacyStatus==='private'||COMPILATION.test(raw))return null;
+  const lang=guessLang({title:raw,channel:sn.channelTitle,desc:(sn.description||'').slice(0,400),audio:sn.defaultAudioLanguage||sn.defaultLanguage,tags:sn.tags});
+  if(want.lang!=='English'&&lang!==want.lang&&lang!=='Other'&&lang!=='English')return null;   // a song in another language
+  const g=guessGenre([raw,(sn.tags||[]).join(' ')].join(' '));
+  return {v:v.id,t:cleanTitle(raw),a:sn.channelTitle.replace(/ - Topic$/,''),d,l:want.lang,g:g==='Other'||g==='Devotional'&&want.g!=='Devotional'?want.g:g};
+}
+/* ==== SHARED-DETECT-END ==== */
 
 /* songs from the phone: the file's own tags first */
 async function id3(file){
@@ -1095,8 +1120,10 @@ function useSource(src,pool){
 function useMy(){useSource('my',MY.map(mySong))}
 $('optList').addEventListener('click',()=>useSource('list',listPool()));
 for(const [l,f] of [['optMy','files'],['addMore','files2']])$(l).addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$(f).click()}});
-$('optG').addEventListener('click',()=>{
-  if(!YT_KEY){startMsg('YouTube search isn\'t set up yet: HOOKD needs a YouTube API key. You can still use your phone\'s songs or HOOKD\'s picks.',true);return}
+$('optG').addEventListener('click',async()=>{
+  startMsg('Loading songs…');await loadCatalog();
+  if(!CAT&&!YT_KEY){startMsg('HOOKD\'s YouTube song list isn\'t ready yet. You can still use your phone\'s songs or HOOKD\'s picks.',true);return}
+  startMsg('');
   const pool=listPool();                                       // HOOKD's hand-picked songs, plus everything found on YouTube in the last few days
   for(const l of YT_LANGS)for(const g of ytGenres(l)){const c=ytCached(l,g);if(c)addFound(pool,c)}
   useSource('yt',pool);
@@ -1123,41 +1150,31 @@ async function yt(path,params){
   }
   return j;
 }
-const isoSec=t=>{const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(t||'');return m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0};
-function cleanTitle(t){
-  let x=t.split(/\s[|｜]\s/)[0];
-  x=x.replace(/[([](?:[^)\]]*\b(official|lyric|lyrical|full|video|audio|4k|hd|song|from)\b[^)\]]*)[)\]]/gi,'').replace(/#\S+/g,'').replace(/\s{2,}/g,' ').trim();
-  return (x||t).slice(0,90);
-}
-const COMPILATION=/\b(jukebox|non ?-?stop|back ?to ?back|all songs|full album|audio songs|video songs|top \d+|\d+ songs|songs collection|mashup 20\d\d)\b/i;
 async function videoInfo(ids,want){                            // details for up to 50 videos per call; keeps single songs that play inside HOOKD
   const out=[];
   for(let i=0;i<ids.length;i+=50){
     const j=await yt('videos',{part:'snippet,contentDetails,status',id:ids.slice(i,i+50).join(','),maxResults:50});
-    for(const v of j.items||[]){
-      const sn=v.snippet,d=isoSec(v.contentDetails.duration),raw=sn.title;
-      if(d<90||d>480||v.status.embeddable===false||v.status.privacyStatus==='private'||COMPILATION.test(raw))continue;
-      const info={title:raw,channel:sn.channelTitle,desc:(sn.description||'').slice(0,400),audio:sn.defaultAudioLanguage||sn.defaultLanguage,tags:sn.tags};
-      const lang=guessLang(info);
-      if(want.lang!=='English'&&lang!==want.lang&&lang!=='Other'&&lang!=='English')continue;   // a song in another language
-      const g=guessGenre([raw,(sn.tags||[]).join(' ')].join(' '));
-      out.push({v:v.id,t:cleanTitle(raw),a:sn.channelTitle.replace(/ - Topic$/,''),d,l:want.lang,g:g==='Other'||g==='Devotional'&&want.g!=='Devotional'?want.g:g});
-    }
+    for(const v of j.items||[]){const x=pickSong(v,want);if(x)out.push(x)}
   }
   return out;
 }
 
 /* ---------- Finding songs on YouTube from the language and genre picks ---------- */
-const YT_LANGS=['Kannada','Hindi','Punjabi','Tamil','Telugu','Malayalam','English'];
 const YT_TTL=3*864e5;
-function ytGenres(l){return [...wantedFor(l),...(['Hindi','Punjabi','English','Tamil'].includes(l)?['Hip-hop']:[]),'Devotional']}
-function ytWords(l,g){
-  const w={Party:'party song',Mass:'mass song',Kuthu:'kuthu song',Bhangra:'bhangra song','Hip-hop':'rap song',Romantic:'romantic song',Remix:'dj remix song',
-    Folk:l==='Kannada'?'janapada song':l==='Hindi'?'folk song':'folk song',Chill:'lofi song',Devotional:'devotional song'}[g]||g+' song';
-  return `${l} ${w} -jukebox -nonstop -"non stop" -"back to back"`;
-}
 const ytKey=(l,g)=>'hookd_yt_'+l+'|'+g;
-function ytCached(l,g){try{const x=JSON.parse(LS.get(ytKey(l,g))||'null');return x&&Date.now()-x.at<YT_TTL?x.songs:null}catch(e){return null}}
+/* the nightly catalogue: YouTube songs for every language and genre, found once a night for everyone */
+const CAT_URLS=['https://raw.githubusercontent.com/sampreet007/hookd/main/catalog.json','catalog.json'];
+let CAT=null,catP=null;
+function loadCatalog(){
+  return catP||(catP=(async()=>{
+    for(const u of CAT_URLS){try{const r=await fetch(u,{cache:'no-cache'});if(r.ok){const j=await r.json();if(j&&j.songs){CAT=j;LS.set('hookd_catalog',JSON.stringify(j));return}}}catch(e){}}
+    try{CAT=JSON.parse(LS.get('hookd_catalog')||'null')}catch(e){}   // offline: the last copy this phone saw
+  })());
+}
+loadCatalog();
+function ytCached(l,g){
+  const c=CAT&&CAT.songs&&CAT.songs[l+'|'+g];if(c&&c.length)return c.map(x=>({...x,l}));
+  try{const x=JSON.parse(LS.get(ytKey(l,g))||'null');return x&&Date.now()-x.at<YT_TTL?x.songs:null}catch(e){return null}}
 const songName=(t,l)=>l+':'+t.toLowerCase().replace(/[([].*?[)\]]/g,'').split(/\s[-–|]\s/)[0].replace(/[^a-z0-9\u0900-\u0dff]+/g,' ').trim().split(' ').slice(0,3).join(' ');
 function addFound(pool,found){                                 // the same song uploaded twice counts once
   const have=new Set(pool.map(keyOfSong)),names=new Set(pool.map(s=>songName(s.t,s.lang)));
@@ -1177,7 +1194,7 @@ function counts(list,f){const m=new Map();for(const s of list)m.set(f(s),(m.get(
 function renderLang(){
   const c=SRC==='yt'?YT_LANGS.map(l=>[l,POOL.filter(s=>s.lang===l).length]):counts(POOL,s=>s.lang);
   $('langSub').textContent=SRC==='yt'?'Pick one or more. HOOKD searches YouTube for songs in these languages.':`Pick one or more. ${POOL.length} songs ${SRC==='my'?'from your phone':'in HOOKD\'s picks'}.`;
-  $('langPicks').innerHTML=c.map(([l,n])=>`<button type="button" class="pick" data-l="${esc(l)}" aria-pressed="${selLangs.has(l)}"><b>${esc(l==='Other'?'Other / unknown':l)}</b><small>${SRC==='yt'?(n?`${n} songs ready`:'From YouTube'):`${n} song${n>1?'s':''}`}</small></button>`).join('');
+  $('langPicks').innerHTML=c.map(([l,n])=>`<button type="button" class="pick" data-l="${esc(l)}" aria-pressed="${selLangs.has(l)}"><b>${esc(l==='Other'?'Other / unknown':l)}</b><small>${SRC==='yt'?(n?`${n} song${n===1?'':'s'} ready`:'From YouTube'):`${n} song${n>1?'s':''}`}</small></button>`).join('');
   $('langGo').disabled=!selLangs.size;
 }
 $('langPicks').addEventListener('click',e=>{const b=e.target.closest('.pick');if(!b)return;const l=b.dataset.l;selLangs.has(l)?selLangs.delete(l):selLangs.add(l);b.setAttribute('aria-pressed',selLangs.has(l));$('langGo').disabled=!selLangs.size});
@@ -1185,13 +1202,12 @@ $('langGo').addEventListener('click',()=>{LS.set('hookd_langs',JSON.stringify([.
 
 /* ---------- Genre screen ---------- */
 const langOrder=()=>SRC==='yt'?YT_LANGS.filter(l=>selLangs.has(l)):[...selLangs].sort((a,b)=>POOL.filter(s=>s.lang===b).length-POOL.filter(s=>s.lang===a).length);
-function wantedFor(l){const base=['Party','Romantic','Remix','Chill','Folk'];return l==='Punjabi'?['Bhangra',...base]:l==='Tamil'?['Kuthu',...base]:l==='Telugu'||l==='Kannada'?['Mass',...base]:base}
 function renderGenre(){
   $('genreSub').textContent=SRC==='yt'?'Choose genres for each language, and HOOKD finds matching songs on YouTube, most popular first.':'Choose genres for each language. Leave a language with nothing picked to use all of its songs.';
   if(SRC==='yt'){
     $('genreBox').innerHTML=langOrder().map(l=>{const sel=selGen[l]||new Set();
       return `<div class="gl" data-l="${esc(l)}"><h3>${esc(l)}</h3><p>${sel.size?`${sel.size} genre${sel.size>1?'s':''} picked`:'Nothing picked: HOOKD uses Party'}</p><div class="picks">`+
-        ytGenres(l).map(g=>{const n=POOL.filter(s=>s.lang===l&&s.g===g).length;return `<button type="button" class="pick${n?'':' find'}" data-g="${esc(g)}" aria-pressed="${sel.has(g)}"><b>${esc(g)}</b><small>${n?`${n} songs ready`:'From YouTube'}</small></button>`}).join('')+`</div></div>`}).join('');
+        ytGenres(l).map(g=>{const n=POOL.filter(s=>s.lang===l&&s.g===g).length;return `<button type="button" class="pick${n?'':' find'}" data-g="${esc(g)}" aria-pressed="${sel.has(g)}"><b>${esc(g)}</b><small>${n?`${n} song${n===1?'':'s'} ready`:'From YouTube'}</small></button>`}).join('')+`</div></div>`}).join('');
     $('genreMsg').textContent='';return;
   }
   const searchable=false;
@@ -1212,7 +1228,8 @@ $('genreGo').addEventListener('click',async()=>{
   if(SRC!=='yt'){if(!matches().length){$('genreMsg').textContent='No songs match. Pick another genre.';return}SET=[];go('set');return}
   const pairs=[];
   for(const l of langOrder()){if(!selGen[l]||!selGen[l].size)selGen[l]=new Set(['Party']);for(const g of selGen[l])pairs.push({l,g})}
-  const todo=pairs.filter(p=>!ytCached(p.l,p.g)).slice(0,10),fails=[];
+  await loadCatalog();
+  const todo=YT_KEY?pairs.filter(p=>!ytCached(p.l,p.g)).slice(0,10):[],fails=[];   // live searches only for anything the catalogue doesn't have
   $('genreGo').disabled=true;
   for(const [i,p] of todo.entries()){
     $('genreGo').textContent=`Finding ${p.l} ${p.g.toLowerCase()} songs… ${todo.length>1?`(${i+1} of ${todo.length})`:''}`;
