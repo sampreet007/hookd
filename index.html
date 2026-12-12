@@ -317,7 +317,7 @@ body.mini-on .credit{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
     <p class="chint" id="curveHint"></p>
   </div>
   <ol class="setlist" id="setList"></ol>
-  <div class="setbar"><button type="button" class="ghost" id="reshuffle">Shuffle again</button><label class="ghost" id="addMore" tabindex="0" hidden><input type="file" id="files2" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus" multiple hidden>Add more songs</label></div>
+  <div class="setbar"><button type="button" class="ghost" id="reshuffle">Shuffle again</button><button type="button" class="ghost" id="openYTM" hidden>Open in YouTube Music</button><label class="ghost" id="addMore" tabindex="0" hidden><input type="file" id="files2" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus" multiple hidden>Add more songs</label></div>
   <p class="msg" id="myMsg" aria-live="polite"></p>
   <div class="sugg" id="sugg" hidden>
     <h3>Suggested next songs</h3>
@@ -350,6 +350,7 @@ body.mini-on .credit{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
     <div class="times"><span id="tCur">0:00</span><span id="tLen">0:00</span></div>
     <div class="tools">
       <button type="button" class="ghost" id="stayBtn" aria-pressed="false">Stay in this genre: off</button>
+      <button type="button" class="ghost" id="ytmBtn" hidden>Open in YouTube Music</button>
       <button type="button" class="ghost" id="setStart" disabled>Set as start</button>
       <button type="button" class="ghost" id="wakeBtn" aria-pressed="true">Keep screen on</button>
       <button type="button" class="ghost" id="mixBtn" aria-pressed="false">Mixer: beat &amp; drop match off</button>
@@ -501,8 +502,17 @@ function onState(k,st){
   if(k===act&&st===1&&!fading&&t0Load){status(`Started in ${((performance.now()-t0Load)/1000).toFixed(1)}s`);t0Load=0}
   if(mode==='yt'&&k===act&&st===0&&!fading&&playing)load(idx+1,false);
 }
+function useBackup(s,code){                                     // a label blocked the audio version here: switch to its music video
+  if(!s||code===2||code===5)return false;
+  if(typeof markBad==='function')markBad(s.v);
+  if(!s.alt)return false;
+  s.v=s.alt;s.alt=null;s.au=0;status(`"${s.t}": the audio version is blocked here, playing the video`);return true;
+}
 function onErr(k,code){
   if(mode!=='yt')return;
+  if(pre&&k===pre.k){const i=pre.i;if(useBackup(queue[i],code)){pre=null;preload(i);return}}
+  else if(fading&&k===fading.to){const i=fading.i;if(useBackup(queue[i],code)){fading=null;load(i,true);return}}
+  else if(k===act&&useBackup(queue[idx],code)){watch=null;load(idx,false);return}
   if(++fails>=4){watch=null;fading=null;pre=null;playing=false;render();status(code===101||code===150?`YouTube wouldn't play the last ${fails} songs here: their owners only allow them on YouTube itself (code ${code}). Tap ▶ to try the next ones, or pick another genre.`:`YouTube wouldn't play the last ${fails} songs (code ${code}). `+YT_BLOCKED);return}
   if(pre&&k===pre.k){status(`Skipped "${queue[pre.i].t}" (can't be embedded)`);queue.splice(pre.i,1);pre=null;renderQueue(queue,idx);return}
   if(fading&&k===fading.to){const n=fading.i+1;status(`Skipped "${queue[fading.i].t}" (can't be embedded)`);fading=null;load(n,true);return}
@@ -523,7 +533,7 @@ setInterval(()=>{
   if(watch&&p.getPlayerState){                                   // the song hasn't started yet
     const st=p.getPlayerState(),wait=performance.now()-watch.t;
     if(wait>5000&&(st===-1||st===5||st===2)&&!needTap){needTap=true;playing=false;render();status('Tap ▶ to start the music. This browser didn\'t let it start by itself.');return}
-    if(wait>15000&&st!==1&&!needTap){watch=null;onErr(act,'timeout');return}
+    if(wait>15000&&st!==1&&!needTap){watch=null;onErr(act,150);return}
   }
   if(!p.getCurrentTime||p.getPlayerState()!==1)return;
   const el=p.getCurrentTime()-ytStart;
@@ -1072,6 +1082,7 @@ function pickSong(v,want){                                     // one YouTube vi
   const g=guessGenre([raw,(sn.tags||[]).join(' ')].join(' '));
   return {v:v.id,t:cleanTitle(raw),a:sn.channelTitle.replace(/ - Topic$/,''),d,l:want.lang,g:g==='Other'||g==='Devotional'&&want.g!=='Devotional'?want.g:g};
 }
+const songName=(t,l)=>l+':'+t.toLowerCase().replace(/[([].*?[)\]]/g,'').split(/\s[-–|]\s/)[0].replace(/[^a-z0-9\u0900-\u0dff]+/g,' ').trim().split(' ').slice(0,3).join(' ');
 /* ==== SHARED-DETECT-END ==== */
 
 /* songs from the phone: the file's own tags first */
@@ -1185,9 +1196,11 @@ const ytKey=(l,g)=>'hookd_yt_'+l+'|'+g;
 /* the nightly catalogue: YouTube songs for every language and genre, found once a night for everyone */
 const CAT_URLS=['catalog.json','https://raw.githubusercontent.com/sampreet007/hookd/main/catalog.json'];
 let CAT=null,catP=null;
+function badSet(){try{return new Set(JSON.parse(LS.get('hookd_bad')||'[]'))}catch(e){return new Set()}}
+function markBad(v){const b=[...badSet()].filter(x=>x!==v);b.push(v);LS.set('hookd_bad',JSON.stringify(b.slice(-500)))}
 function loadCatalog(){
   return catP||(catP=(async()=>{
-    for(const u of CAT_URLS){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);const r=await fetch(u,{cache:'no-cache',signal:ac.signal});clearTimeout(tm);if(r.ok){const j=await r.json();if(j&&j.songs){for(const k in j.songs){const [l,g]=k.split('|');j.songs[k]=j.songs[k].map(x=>tidySong(x,l,g)).filter(Boolean)}CAT=j;LS.set('hookd_catalog',JSON.stringify(j));return}}}catch(e){}}
+    for(const u of CAT_URLS){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);const r=await fetch(u,{cache:'no-cache',signal:ac.signal});clearTimeout(tm);if(r.ok){const j=await r.json();if(j&&j.songs){const bad=badSet();for(const k in j.songs){const [l,g]=k.split('|');j.songs[k]=j.songs[k].map(x=>bad.has(x.v)?(x.alt&&!bad.has(x.alt)?{...x,v:x.alt,alt:undefined,au:0}:null):x).filter(Boolean).map(x=>tidySong(x,l,g)).filter(Boolean)}CAT=j;LS.set('hookd_catalog',JSON.stringify(j));return}}}catch(e){}}
     try{CAT=JSON.parse(LS.get('hookd_catalog')||'null')}catch(e){}   // offline: the last copy this phone saw
   })());
 }
@@ -1195,10 +1208,9 @@ loadCatalog();
 function ytCached(l,g){
   const c=CAT&&CAT.songs&&CAT.songs[l+'|'+g];if(c&&c.length)return c.map(x=>({...x,l}));
   try{const x=JSON.parse(LS.get(ytKey(l,g))||'null');return x&&Date.now()-x.at<YT_TTL?x.songs:null}catch(e){return null}}
-const songName=(t,l)=>l+':'+t.toLowerCase().replace(/[([].*?[)\]]/g,'').split(/\s[-–|]\s/)[0].replace(/[^a-z0-9\u0900-\u0dff]+/g,' ').trim().split(' ').slice(0,3).join(' ');
 function addFound(pool,found){                                 // the same song uploaded twice counts once
   const have=new Set(pool.map(keyOfSong)),names=new Set(pool.map(s=>songName(s.t,s.lang)));
-  for(const x of found)if(!have.has(x.v)&&!names.has(songName(x.t,x.l))){names.add(songName(x.t,x.l));pool.push({t:x.t,a:x.a,v:x.v,d:x.d,h:LS.get('hookd_hook_'+x.v)!==null?+LS.get('hookd_hook_'+x.v):hookGuess(x.d),lang:LS.get('hookd_lang_'+x.v)||x.l,g:LS.get('hookd_gen_'+x.v)||x.g,src:'search'});have.add(x.v)}
+  for(const x of found)if(!have.has(x.v)&&!names.has(songName(x.t,x.l))){names.add(songName(x.t,x.l));pool.push({t:x.t,a:x.a,v:x.v,d:x.d,h:LS.get('hookd_hook_'+x.v)!==null?+LS.get('hookd_hook_'+x.v):hookGuess(x.d),lang:LS.get('hookd_lang_'+x.v)||x.l,g:LS.get('hookd_gen_'+x.v)||x.g,src:'search',...(x.alt?{alt:x.alt}:{}),...(x.au?{au:1}:{}),...(x.hot?{hot:1}:{})});have.add(x.v)}
 }
 async function findSongs(l,g){                                  // one YouTube search (most-viewed first), saved for 3 days
   const code=Object.entries(ACODE).find(([,x])=>x===l);
@@ -1271,7 +1283,8 @@ function makeSet(){
     if((curve==='bangers'||curve==='chill')&&m.length>=4){const med=m.map(r=>r.energy||0).sort((a,b)=>a-b)[Math.floor(m.length/2)];const f=m.filter(r=>curve==='bangers'?(r.energy||0)>=med:(r.energy||0)<=med);if(f.length>=2)m=f}
     SET=shapeSet(shuffle(m.slice()).slice(0,n));return;
   }
-  const groups=new Map();for(const s of shuffle(m.slice())){const k=s.lang+'|'+s.g;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(s)}
+  const groups=new Map();for(const s of shuffle(m.slice()).map(s=>[s,(s.hot?1:0)+Math.random()*0.8]).sort((a,b)=>b[1]-a[1]).map(x=>x[0])){   // trending songs first, most of the time
+    const k=s.lang+'|'+s.g;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(s)}
   const pools=shuffle([...groups.values()]),out=[];let k=0;
   while(out.length<n&&pools.some(p=>p.length)){const p=pools[k++%pools.length];if(p.length)out.push(p.shift())}   // take turns between language/genre groups
   SET=out;
@@ -1279,10 +1292,10 @@ function makeSet(){
 function renderSet(){
   const langs=[...new Set(SET.map(s=>s.lang))],secs=SET.length*Math.min(dur(),240);
   $('setSub').textContent=SET.length?`${SET.length} song${SET.length>1?'s':''} · ${langs.join(', ')} · about ${Math.max(1,Math.round(secs/60))} min. Remove or move songs, fix a language or genre, then play.`:'No songs match your picks. Go back and pick another genre.';
-  $('curveBox').hidden=SRC!=='my';$('addMore').hidden=SRC!=='my';$('sugg').hidden=SRC!=='my'||$('sugg').hidden;
+  $('curveBox').hidden=SRC!=='my';$('addMore').hidden=SRC!=='my';$('openYTM').hidden=SRC==='my'||!SET.length;$('sugg').hidden=SRC!=='my'||$('sugg').hidden;
   if(SRC==='my')suggest();
   const gopts=SRC==='my'?[...GENRES,...SOUND,'Other']:[...GENRES,'Other'];
-  $('setList').innerHTML=SET.length?SET.map((s,i)=>`<li data-i="${i}"><span class="n">${i+1}</span><div class="nm"><b>${esc(s.t)}</b><small>${esc(s.a)}${s.bpm?` · ${Math.round(s.bpm)} BPM`:''}${s.key?` · key ${s.key.code}`:''}</small></div>
+  $('setList').innerHTML=SET.length?SET.map((s,i)=>`<li data-i="${i}"><span class="n">${i+1}</span><div class="nm"><b>${esc(s.t)}</b><small>${esc(s.a)}${s.bpm?` · ${Math.round(s.bpm)} BPM`:''}${s.key?` · key ${s.key.code}`:''}${s.hot?' · Trending':''}</small></div>
     <div class="tags" style="order:9"><select data-f="lang" aria-label="Language of ${esc(s.t)}">${LANGS.map(l=>`<option${l===s.lang?' selected':''}>${l}</option>`).join('')}</select><select data-f="g" aria-label="Genre of ${esc(s.t)}">${(gopts.includes(s.g)?gopts:[s.g,...gopts]).map(g=>`<option${g===s.g?' selected':''}>${esc(g)}</option>`).join('')}</select></div>
     <div class="mv"><button type="button" data-a="up" aria-label="Move up"${i?'':' disabled'}>${ICU}</button><button type="button" data-a="down" aria-label="Move down"${i<SET.length-1?'':' disabled'}>${ICD}</button><button type="button" data-a="del" aria-label="Remove from set">${ICX}</button></div></li>`).join(''):'<li class="empty">Nothing here yet.</li>';
   $('playSet').disabled=!SET.length;
@@ -1310,6 +1323,16 @@ $('playSet').addEventListener('click',()=>{
   else{go('play');startSet(SET.slice())}                       // show the player first: phones won't start a hidden video
 });
 $('newSet').addEventListener('click',()=>go(POOL.length?'lang':'start'));
+
+/* ---------- Open the set in the YouTube Music app (plays in the background there with Premium) ---------- */
+function openYTM(list){
+  const ids=list.map(s=>s.v).filter(Boolean).slice(0,50);if(!ids.length)return;
+  if(mode==='yt'&&playing)$('playBtn').click();                // don't play twice
+  window.open('https://music.youtube.com/watch_videos?video_ids='+ids.join(','),'_blank','noopener');
+}
+$('openYTM').addEventListener('click',()=>openYTM(SET));
+$('ytmBtn').addEventListener('click',()=>openYTM(queue.slice(Math.max(0,idx))));
+setInterval(()=>{$('ytmBtn').hidden=!(mode==='yt'&&queue.length&&idx>=0&&idx<queue.length)},1000);
 
 /* ---------- Share: the phone's share menu (WhatsApp included), or WhatsApp directly ---------- */
 const SHARE_URL='https://sampreet007.github.io/hookd/';
