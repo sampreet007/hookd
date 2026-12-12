@@ -59,7 +59,7 @@ for(const {l,g} of COMBOS){
     log.push(`${k}: ${audio.length} audio + ${videos.length} videos → ${out.songs[k].length}`);
   }catch(e){
     log.push(`${k}: failed (${e.message})`);out.songs[k]=old.songs[k]||[];
-    if(/quota|dailyLimit|keyInvalid|API_KEY|forbidden|accessNotConfigured/i.test(e.why||e.message))stop=true;
+    if(/quota|dailyLimit|rateLimit|keyInvalid|API_KEY|forbidden|accessNotConfigured/i.test(e.why||e.message))stop=true;
   }
 }
 

@@ -1053,7 +1053,7 @@ function guessGenre(text){for(const [g,re] of GRULES)if(re.test(text))return g;r
 
 const isoSec=t=>{const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(t||'');return m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0};
 function cleanTitle(t){
-  let x=t.split(/\s[|｜]\s/)[0];
+  let x=t.replace(/#\S+/g,'').trim().split(/\s*[|｜]\s*/).find(p=>p.trim())||t;
   x=x.replace(/[([](?:[^)\]]*\b(official|lyric|lyrical|full|video|audio|4k|hd|song|from)\b[^)\]]*)[)\]]/gi,'').replace(/#\S+/g,'').replace(/\s{2,}/g,' ').trim();
   return (x||t).slice(0,90);
 }
