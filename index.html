@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://i.ytimg.com">
 <link rel="preconnect" href="https://www.google.com">
 <script>window.ytReady=new Promise(r=>{window.onYouTubeIframeAPIReady=r})</script>
-<script src="https://www.youtube.com/iframe_api" async></script>
+<script src="https://www.youtube.com/iframe_api" async onerror="window.ytFail=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,600..900&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -444,7 +444,7 @@ $('setStart').addEventListener('click',()=>{
    the next song is preloaded (muted, paused at its hook) while the current one plays. */
 const FADE=6;               // seconds of crossfade
 let mode='yt';
-let P={},rdy={A:false,B:false},queue=[],idx=-1,act='A',fading=null,playing=false,pending=null,pre=null,t0Load=0;
+let P={},rdy={A:false,B:false},queue=[],idx=-1,act='A',fading=null,playing=false,pending=null,pre=null,t0Load=0,watch=null,fails=0,needTap=false;
 const other=()=>act==='A'?'B':'A';
 const dur=()=>+$('dur').value;
 
@@ -452,17 +452,19 @@ window.ytReady.then(()=>{
   for(const k of ['A','B']){
     P[k]=new YT.Player('yt'+k,{width:'100%',height:'100%',playerVars:{playsinline:1,controls:0,rel:0,modestbranding:1},
       events:{onReady:()=>{rdy[k]=true;if(k==='A'&&pending){const q=pending;pending=null;startSet(q)}},
-              onStateChange:e=>onState(k,e.data),onError:()=>onErr(k)}});
+              onStateChange:e=>onState(k,e.data),onError:e=>onErr(k,e&&e.data)}});
   }
 });
 
 function status(m){$('status').textContent=m||''}
+const YT_BLOCKED='YouTube can\'t be reached on this phone. Its network, Private DNS or ad blocker may be blocking YouTube. Try another network or set Private DNS to Automatic, or use songs from your phone.';
+setTimeout(()=>{if(!rdy.A){window.ytFail=1;if(pending)status(YT_BLOCKED)}},15000);   // the player never loaded
 function startSet(q){
   if(!q.length)return;
-  if(!rdy.A){pending=q;status('Loading the player…');renderQueue(q,-1);return}
+  if(!rdy.A){pending=q;status(window.ytFail?YT_BLOCKED:'Loading the player…');renderQueue(q,-1);return}
   if(mode==='my')myStopAll();
   mode='yt';
-  queue=q;fading=null;pre=null;
+  queue=q;fading=null;pre=null;fails=0;needTap=false;watch=null;
   P.A.stopVideo();if(rdy.B)P.B.stopVideo();act='A';
   $('idle').style.display='none';playing=true;
   $('playBtn').disabled=$('skipBtn').disabled=false;
@@ -482,7 +484,7 @@ function load(i,cross){
   const to=cross?other():act,p=P[to];
   t0Load=performance.now()||1;
   if(cross)fading={to,from:act,i,t0:null,asked:performance.now()};   // set before playback starts
-  else{idx=i;ytStart=s.h;show(act);render()}
+  else{idx=i;ytStart=s.h;show(act);render();watch={i,t:performance.now()}}
   if(cross&&pre&&pre.i===i&&pre.k===to&&pre.v===s.v){          // already buffered: start instantly
     pre=null;p.seekTo(s.h,true);p.setVolume(0);p.unMute();p.playVideo();
   }else{
@@ -495,11 +497,13 @@ function show(k){$('slotA').classList.toggle('off',k!=='A');$('slotB').classList
 function onState(k,st){
   if(pre&&k===pre.k&&st===1&&!pre.ready){pre.ready=true;P[k].pauseVideo();return}
   if(fading&&k===fading.to&&st===1&&!fading.t0){fading.t0=performance.now();show(k);status(`Mixed in after ${((fading.t0-fading.asked)/1000).toFixed(1)}s`)}
+  if(st===1){fails=0;if(k===act){watch=null;needTap=false}}
   if(k===act&&st===1&&!fading&&t0Load){status(`Started in ${((performance.now()-t0Load)/1000).toFixed(1)}s`);t0Load=0}
   if(mode==='yt'&&k===act&&st===0&&!fading&&playing)load(idx+1,false);
 }
-function onErr(k){
+function onErr(k,code){
   if(mode!=='yt')return;
+  if(++fails>=4){watch=null;fading=null;pre=null;playing=false;render();status(code===101||code===150?`YouTube wouldn't play the last ${fails} songs here: their owners only allow them on YouTube itself (code ${code}). Tap ▶ to try the next ones, or pick another genre.`:`YouTube wouldn't play the last ${fails} songs (code ${code}). `+YT_BLOCKED);return}
   if(pre&&k===pre.k){status(`Skipped "${queue[pre.i].t}" (can't be embedded)`);queue.splice(pre.i,1);pre=null;renderQueue(queue,idx);return}
   if(fading&&k===fading.to){const n=fading.i+1;status(`Skipped "${queue[fading.i].t}" (can't be embedded)`);fading=null;load(n,true);return}
   if(k===act){status(`Skipped "${queue[idx].t}" (can't be embedded)`);load(idx+1,false)}
@@ -516,6 +520,11 @@ setInterval(()=>{
     return;
   }
   const p=P[act],s=queue[idx];
+  if(watch&&p.getPlayerState){                                   // the song hasn't started yet
+    const st=p.getPlayerState(),wait=performance.now()-watch.t;
+    if(wait>5000&&(st===-1||st===5||st===2)&&!needTap){needTap=true;playing=false;render();status('Tap ▶ to start the music. This browser didn\'t let it start by itself.');return}
+    if(wait>15000&&st!==1&&!needTap){watch=null;onErr(act,'timeout');return}
+  }
   if(!p.getCurrentTime||p.getPlayerState()!==1)return;
   const el=p.getCurrentTime()-ytStart;
   updSeek(p.getCurrentTime(),p.getDuration());
@@ -527,6 +536,8 @@ $('playBtn').addEventListener('click',()=>{
   if(!queue.length)return;
   if(mode==='my'){myToggle();return}
   if(!playing&&idx>=queue.length&&!fading){startSet(queue);return}
+  if(needTap){needTap=false;playing=true;watch={i:idx,t:performance.now()};t0Load=performance.now();P[act].unMute();P[act].setVolume(100);P[act].playVideo();render();status('Starting…');return}
+  if(!playing&&fails>=4&&!fading){fails=0;load(idx+1>=queue.length?0:idx+1,false);playing=true;render();return}   // try again after a run of failures
   playing=!playing;
   const ks=fading?[fading.from,fading.to]:[act];
   ks.forEach(k=>playing?P[k].playVideo():P[k].pauseVideo());
@@ -979,13 +990,14 @@ let route='',SRC=null,POOL=[],SET=[],selLangs=new Set(),selGen={},stay=LS.get('h
 const keyOfSong=s=>s.v||s.id;
 function startMsg(m,err){$('startMsg').textContent=m||'';$('startMsg').classList.toggle('err',!!err)}
 
-function go(r){if(location.hash!=='#'+r)location.hash=r;else showScreen(r)}
-window.addEventListener('hashchange',()=>showScreen(location.hash.slice(1)));
+function go(r){if(location.hash!=='#'+r)history.pushState(null,'','#'+r);showScreen(r)}   // switch now, not on the next tick
+window.addEventListener('hashchange',()=>{if(location.hash.slice(1)!==route)showScreen(location.hash.slice(1))});
+window.addEventListener('popstate',()=>{if(location.hash.slice(1)!==route)showScreen(location.hash.slice(1))});
 $('backBtn').addEventListener('click',()=>history.length>1?history.back():go('start'));
 function showScreen(r){
   if(!SCREENS.includes(r))r='start';
   if(['lang','genre','set'].includes(r)&&!POOL.length)r='start';
-  if(r==='play'&&!queue.length)r=POOL.length?'set':'start';
+  if(r==='play'&&!queue.length&&!pending&&!SET.length)r=POOL.length?'set':'start';
   if(location.hash!=='#'+r){location.replace('#'+r);return}
   const prev=route;route=r;
   if(prev==='play'&&r!=='play'&&mode==='yt'&&playing){$('playBtn').click();ytAway=true}   // YouTube can't play hidden: pause while you're away
@@ -1171,11 +1183,11 @@ async function videoInfo(ids,want){                            // details for up
 const YT_TTL=3*864e5;
 const ytKey=(l,g)=>'hookd_yt_'+l+'|'+g;
 /* the nightly catalogue: YouTube songs for every language and genre, found once a night for everyone */
-const CAT_URLS=['https://raw.githubusercontent.com/sampreet007/hookd/main/catalog.json','catalog.json'];
+const CAT_URLS=['catalog.json','https://raw.githubusercontent.com/sampreet007/hookd/main/catalog.json'];
 let CAT=null,catP=null;
 function loadCatalog(){
   return catP||(catP=(async()=>{
-    for(const u of CAT_URLS){try{const r=await fetch(u,{cache:'no-cache'});if(r.ok){const j=await r.json();if(j&&j.songs){for(const k in j.songs){const [l,g]=k.split('|');j.songs[k]=j.songs[k].map(x=>tidySong(x,l,g)).filter(Boolean)}CAT=j;LS.set('hookd_catalog',JSON.stringify(j));return}}}catch(e){}}
+    for(const u of CAT_URLS){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);const r=await fetch(u,{cache:'no-cache',signal:ac.signal});clearTimeout(tm);if(r.ok){const j=await r.json();if(j&&j.songs){for(const k in j.songs){const [l,g]=k.split('|');j.songs[k]=j.songs[k].map(x=>tidySong(x,l,g)).filter(Boolean)}CAT=j;LS.set('hookd_catalog',JSON.stringify(j));return}}}catch(e){}}
     try{CAT=JSON.parse(LS.get('hookd_catalog')||'null')}catch(e){}   // offline: the last copy this phone saw
   })());
 }
@@ -1294,8 +1306,8 @@ $('dur').addEventListener('change',()=>{if(route==='set')renderSet()});
 $('playSet').addEventListener('click',()=>{
   if(!SET.length)return;
   stayIdx=-1;
-  if(SRC==='my')mySet(SET.slice());else startSet(SET.slice());
-  go('play');
+  if(SRC==='my'){mySet(SET.slice());go('play')}
+  else{go('play');startSet(SET.slice())}                       // show the player first: phones won't start a hidden video
 });
 $('newSet').addEventListener('click',()=>go(POOL.length?'lang':'start'));
 
