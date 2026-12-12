@@ -178,7 +178,7 @@ select:focus{border-color:var(--green);outline:none}
 .beats i{flex:1;height:6px;border-radius:6px;background:var(--line);transition:background .08s}
 .beats i.on{background:var(--green)}
 .beats i.on:first-child{background:var(--gold)}
-.dropin{position:absolute;left:calc(var(--s)/2);top:-14px;transform:translateX(-50%);white-space:nowrap;z-index:4;box-shadow:0 6px 16px -6px #000;padding:6px 12px;border-radius:999px;background:rgba(10,15,13,.85);border:1px solid var(--green);color:var(--green);font:800 15px/1 Manrope,sans-serif}
+.dropin{position:absolute;left:calc(var(--s)/2);top:-16px;transform:translateX(-50%);white-space:nowrap;z-index:4;box-shadow:0 6px 16px -6px #000;padding:7px 14px;border-radius:999px;background:rgba(10,15,13,.9);border:1px solid var(--green);color:var(--green);font:800 16px/1 Manrope,sans-serif;font-variant-numeric:tabular-nums}
 .dropin[hidden]{display:none}
 .dropin.hit{background:var(--green);color:var(--gink)}
 .stage{position:absolute;left:0;top:0;width:var(--s);height:var(--s);border-radius:16px;overflow:hidden;background:#0C1511;z-index:2;box-shadow:0 24px 50px -18px #000,inset 0 0 0 1px rgba(255,255,255,.06),0 0 calc(var(--pulse)*44px) calc(var(--pulse)*3px) rgba(52,227,139,calc(var(--pulse)*.6))}
@@ -227,6 +227,7 @@ select:focus{border-color:var(--green);outline:none}
 .mini .mt div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #miniT{font-weight:800;font-size:15px}
 #miniA{color:var(--mute);font-size:13px}
+#miniA.dropping{color:var(--green);font-weight:800;font-variant-numeric:tabular-nums}
 .mini .ctl{width:44px;height:44px}
 .mini .ctl.main{width:50px;height:50px}
 </style>
@@ -520,7 +521,7 @@ function render(){
   const s=queue[idx];if(!s)return;
   $('seek').disabled=$('setStart').disabled=false;
   const sub=`${s.a} · ${s.lang}${s.g?' · '+s.g:''}`;$('nowT').textContent=s.t;$('nowA').textContent=sub;
-  $('playBtn').innerHTML=playing?IC.pause:IC.play;$('miniPlay').innerHTML=$('playBtn').innerHTML;$('miniT').textContent=s.t;$('miniA').textContent=sub;$('rec').classList.toggle('on',playing);$('playBtn').setAttribute('aria-label',playing?'Pause':'Play');
+  $('playBtn').innerHTML=playing?IC.pause:IC.play;$('miniPlay').innerHTML=$('playBtn').innerHTML;$('miniT').textContent=s.t;$('miniA').dataset.sub=sub;if(!$('miniA').classList.contains('dropping'))$('miniA').textContent=sub;$('rec').classList.toggle('on',playing);$('playBtn').setAttribute('aria-label',playing?'Pause':'Play');
   renderQueue(queue,idx);
   if(typeof mediaMeta==='function')mediaMeta(s);
   if(typeof stayFill==='function'&&stay&&idx!==stayIdx){stayIdx=idx;stayFill()}
@@ -1290,10 +1291,50 @@ $('miniInfo').addEventListener('click',()=>go('play'));
 
 showScreen(location.hash.slice(1));
 
+/* ---------- Next drop countdown: seconds until the next drop, for every song source ---------- */
+const DROP_SHOW=20;                                            // start counting this many seconds before the drop
+function dropLeft(){                                           // seconds to the next drop, or null if none is coming
+  if(!playing||idx<0||!queue[idx])return null;
+  if(mode==='yt'){                                             // every song starts at its hook: the next song's hook is the drop
+    if(fading)return fading.t0?-(performance.now()-fading.t0)/1000:0.5;   // still buffering the next song
+    const p=P[act];if(!p||!p.getCurrentTime||!queue[idx+1]||p.getPlayerState()!==1)return null;
+    return dur()-FADE-(p.getCurrentTime()-ytStart);
+  }
+  const f=myFade;
+  if(f){
+    const n=queue[f.i],to=EL[f.to];
+    if(!f.t0){const from=EL[f.from];return Math.max(0,(f.beatAt-from.currentTime)/(from.playbackRate||1))+(f.drop?f.T:0)}
+    return f.drop?(f.dropAt-to.currentTime)/(to.playbackRate||1):-(performance.now()-f.t0)/1000;
+  }
+  const e=EL[myAct],s=queue[idx];if(!e||e.paused)return null;
+  const r=e.playbackRate||1,cur=e.currentTime;
+  const win=Math.min(dur(),(isFinite(e.duration)?e.duration:1e9)-myStart);
+  const lead=mix&&s.bpm?Math.min(win*0.5,Math.min(12,16*60/(s.bpm*r))+240/s.bpm):FADE;
+  const trig=myStart+win-lead;
+  const inSong=(s.drops||[]).filter(t=>t>cur+0.05&&t<trig).map(t=>(t-cur)/r);   // a drop later in this song
+  let next=null;const n=queue[idx+1];
+  if(n){                                                       // same timing the mixer will use
+    let tStart=trig,build=0;
+    if(mix&&s.bpm&&n.bpm){
+      const curBpm=s.bpm*r,rate=[curBpm/n.bpm,curBpm/n.bpm*2,curBpm/n.bpm/2].reduce((a,b)=>Math.abs(b-1)<Math.abs(a-1)?b:a);
+      if(rate>=0.88&&rate<=1.12){
+        const barC=240/s.bpm,pn=60/n.bpm;tStart=s.off+Math.ceil((trig-s.off)/barC)*barC;      // the mix starts on the next bar
+        const near=(n.drops||[]).filter(t=>Math.abs(t-n.h)<=8).sort((p,q)=>Math.abs(p-n.h)-Math.abs(q-n.h))[0];
+        const dropAt=near!==undefined?near:Math.max(0,n.off+Math.round((n.h-n.off)/pn)*pn);
+        let L=16*(60/s.bpm)/r>12?8:16;while(L>4&&dropAt-L*pn<0)L-=4;
+        build=L*pn/rate;                                         // then the build-up plays before the drop lands
+      }
+    }
+    next=Math.max(0,(tStart-cur)/r)+build;
+  }
+  const all=[...inSong,...(next!==null?[next]:[])];
+  return all.length?Math.min(...all):null;
+}
+
 /* ---------- Beat visualiser: pulses on the beat grid HOOKD measured, no audio routing needed ---------- */
 {
   const booth=document.querySelector('.booth'),dots=[...$('beats').children],calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let lastBeat=-2,lastDrop='';
+  let lastBeat=-2,lastDrop='',hitUntil=0,prevLeft=null;
   const frame=()=>{
     requestAnimationFrame(frame);
     if(document.hidden)return;
@@ -1303,15 +1344,20 @@ showScreen(location.hash.slice(1));
       const per=60/s.bpm,b=(e.currentTime-s.off)/per,ph=b-Math.floor(b);
       beat=((Math.floor(b)%4)+4)%4;
       p=Math.exp(-ph*4)*(0.5+0.5*Math.min(1,s.energy||0.6))*(beat===0?1:0.7);
-      if(myFade&&myFade.drop){                                   // drop countdown during a drop mix
-        if(!myFade.t0)drop='Mixing on the next bar';
-        else{const n=queue[myFade.i],left=Math.ceil((myFade.dropAt-EL[myFade.to].currentTime)/(60/n.bpm)-0.02);drop=left>0?`Drop in ${left}`:'Drop!'}
-      }
     }
+    const now=performance.now(),left=dropLeft();
+    if(left!==null&&left<=0.08&&prevLeft!==null&&prevLeft>0.08)hitUntil=now+1600;   // just landed
+    prevLeft=left;
+    if(now<hitUntil)drop='Drop!';
+    else if(left!==null&&left>0.08&&left<=DROP_SHOW)drop=`Next drop in ${Math.ceil(left-0.05)}`;
     booth.style.setProperty('--pulse',calm?0:p.toFixed(3));
     booth.classList.toggle('down',beat===0);
     if(beat!==lastBeat){dots.forEach((d,i)=>d.classList.toggle('on',i<=beat&&beat>=0));$('beats').classList.toggle('show',beat>=0);lastBeat=beat}
-    if(drop!==lastDrop){$('dropIn').hidden=!drop;$('dropIn').textContent=drop;$('dropIn').classList.toggle('hit',drop==='Drop!');lastDrop=drop}
+    if(drop!==lastDrop){
+      $('dropIn').hidden=!drop;$('dropIn').textContent=drop;$('dropIn').classList.toggle('hit',drop==='Drop!');
+      $('miniA').textContent=drop||$('miniA').dataset.sub||'';$('miniA').classList.toggle('dropping',!!drop);   // also on the mini player
+      lastDrop=drop;
+    }
   };
   requestAnimationFrame(frame);
 }
