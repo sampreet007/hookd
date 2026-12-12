@@ -307,6 +307,10 @@ body.mini-on .credit{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
     <label><span class="lbl">Songs</span><select id="count"><option>8</option><option selected>12</option><option>16</option><option>20</option><option>30</option></select></label>
     <label><span class="lbl">Each song plays</span><select id="dur"><option value="45">45 sec</option><option value="60" selected>1 min</option><option value="90">1½ min</option><option value="150">2½ min</option><option value="240">4 min</option></select></label>
   </div>
+  <div class="row" style="margin-top:12px">
+    <label><span class="lbl">Party length</span><select id="plen"><option value="0" selected>Use song count</option><option value="1800">30 min</option><option value="3600">1 hour</option><option value="5400">1½ hours</option><option value="7200">2 hours</option><option value="10800">3 hours</option></select></label>
+    <label><span class="lbl">Order</span><select id="order"><option value="hits" selected>Hits first</option><option value="random">Fully random</option></select></label>
+  </div>
   <div class="curvebox" id="curveBox" hidden><span class="lbl" id="curveLbl">Energy curve</span>
     <div class="seg" role="group" aria-labelledby="curveLbl">
       <button type="button" data-curve="build" aria-pressed="true">Build up</button>
@@ -1221,7 +1225,7 @@ function ytCached(l,g){
 const songName=(t,l)=>l+':'+t.toLowerCase().replace(/[([].*?[)\]]/g,'').split(/\s[-–|]\s/)[0].replace(/[^a-z0-9\u0900-\u0dff]+/g,' ').trim().split(' ').slice(0,3).join(' ');
 function addFound(pool,found){                                 // the same song uploaded twice counts once
   const have=new Set(pool.map(keyOfSong)),names=new Set(pool.map(s=>songName(s.t,s.lang)));
-  for(const x of found)if(!have.has(x.v)&&!names.has(songName(x.t,x.l))){names.add(songName(x.t,x.l));pool.push({t:x.t,a:x.a,v:x.v,d:x.d,h:LS.get('hookd_hook_'+x.v)!==null?+LS.get('hookd_hook_'+x.v):hookGuess(x.d),lang:LS.get('hookd_lang_'+x.v)||x.l,g:LS.get('hookd_gen_'+x.v)||x.g,src:'search'});have.add(x.v)}
+  for(const [i,x] of found.entries())if(!have.has(x.v)&&!names.has(songName(x.t,x.l))){names.add(songName(x.t,x.l));pool.push({r:found.length>1?i/(found.length-1):0,t:x.t,a:x.a,v:x.v,d:x.d,h:LS.get('hookd_hook_'+x.v)!==null?+LS.get('hookd_hook_'+x.v):hookGuess(x.d),lang:LS.get('hookd_lang_'+x.v)||x.l,g:LS.get('hookd_gen_'+x.v)||x.g,src:'search'});have.add(x.v)}
 }
 async function findSongs(l,g){                                  // one YouTube search (most-viewed first), saved for 3 days
   const code=Object.entries(ACODE).find(([,x])=>x===l);
@@ -1288,20 +1292,39 @@ $('genreGo').addEventListener('click',async()=>{
 });
 
 /* ---------- Your set ---------- */
+/* ideas from autoDJ: fill the set up to a party length, and put the biggest songs first */
+const plen=()=>+$('plen').value;                                 // 0 = go by the song count
+const playTime=s=>{const d=dur();return s.d?Math.max(20,Math.min(d,s.d-(s.h||0))):d};   // a short song plays in full, so it takes less time
+let hitsCat=null,hitsMap=new Map();
+function hits(v){                                               // in how many of the night's searches a song turned up: big songs show up under several genres
+  if(CAT!==hitsCat){hitsCat=CAT;hitsMap=new Map();if(CAT&&CAT.songs)for(const k in CAT.songs)for(const x of CAT.songs[k])hitsMap.set(x.v,(hitsMap.get(x.v)||0)+1)}
+  return hitsMap.get(v)||1;
+}
+function tier(s){                                               // rough popularity: YouTube's most-viewed order, plus songs found under more than one genre
+  const top=s.r==null?0:s.r<1/3?2:s.r<2/3?1:0;
+  return top+(s.v?Math.min(2,hits(s.v)-1):0);
+}
+function rankGroup(list){shuffle(list);if($('order').value==='hits')list.sort((a,b)=>tier(b)-tier(a));return list}   // shuffled, then hits first: same tier songs still change order each time
+function takeFor(list,limit){                                   // songs in order until the party length is filled; one that would overrun is skipped for a shorter one
+  const out=[];let t=0;
+  for(const s of list){const p=playTime(s);if(t+p>limit+30)continue;out.push(s);t+=p;if(t>=limit-15)break}
+  return out;
+}
 function makeSet(){
-  const n=+$('count').value;let m=matches();
+  const L=plen(),n=L?1e4:+$('count').value;let m=matches();
   if(SRC!=='my'){const bad=badSet();m=m.filter(s=>!s.v||!bad.has(s.v))}   // songs that wouldn't play on this phone before
   if(SRC==='my'){
     if((curve==='bangers'||curve==='chill')&&m.length>=4){const med=m.map(r=>r.energy||0).sort((a,b)=>a-b)[Math.floor(m.length/2)];const f=m.filter(r=>curve==='bangers'?(r.energy||0)>=med:(r.energy||0)<=med);if(f.length>=2)m=f}
-    SET=shapeSet(shuffle(m.slice()).slice(0,n));return;
+    const mix=shuffle(m.slice());SET=shapeSet(L?takeFor(mix,L):mix.slice(0,n));return;
   }
   const groups=new Map();for(const s of shuffle(m.slice())){const k=s.lang+'|'+s.g;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(s)}
-  const pools=shuffle([...groups.values()]),out=[];let k=0;
-  while(out.length<n&&pools.some(p=>p.length)){const p=pools[k++%pools.length];if(p.length)out.push(p.shift())}   // take turns between language/genre groups
-  SET=out;
+  const pools=shuffle([...groups.values()].map(rankGroup)),order=[];let k=0;
+  while(order.length<n&&pools.some(p=>p.length)){const p=pools[k++%pools.length];if(p.length)order.push(p.shift())}   // take turns between language/genre groups
+  SET=L?takeFor(order,L):order;
 }
 function renderSet(){
-  const langs=[...new Set(SET.map(s=>s.lang))],secs=SET.length*Math.min(dur(),240);
+  const langs=[...new Set(SET.map(s=>s.lang))],secs=SET.reduce((a,s)=>a+playTime(s),0);
+  $('count').disabled=plen()>0;$('count').closest('label').style.opacity=plen()?'.45':'';   // the party length decides the number of songs
   $('setSub').textContent=SET.length?`${SET.length} song${SET.length>1?'s':''} · ${langs.join(', ')} · about ${Math.max(1,Math.round(secs/60))} min. Remove or move songs, fix a language or genre, then play.`:'No songs match your picks. Go back and pick another genre.';
   $('curveBox').hidden=SRC!=='my';$('addMore').hidden=SRC!=='my';$('sugg').hidden=SRC!=='my'||$('sugg').hidden;
   if(SRC==='my')suggest();
@@ -1326,7 +1349,11 @@ $('setList').addEventListener('change',e=>{                    // your fixes are
 });
 $('reshuffle').addEventListener('click',()=>{makeSet();renderSet()});
 $('count').addEventListener('change',()=>{if(route==='set'){makeSet();renderSet()}});
-$('dur').addEventListener('change',()=>{if(route==='set')renderSet()});
+$('dur').addEventListener('change',()=>{if(route==='set'){if(plen())makeSet();renderSet()}});   // with a party length, a longer play per song means fewer songs
+for(const id of ['plen','order']){
+  const v=LS.get('hookd_'+id);if(v!==null&&[...$(id).options].some(o=>o.value===v))$(id).value=v;
+  $(id).addEventListener('change',()=>{LS.set('hookd_'+id,$(id).value);if(route==='set'){makeSet();renderSet()}});
+}
 $('playSet').addEventListener('click',()=>{
   if(!SET.length)return;
   stayIdx=-1;
