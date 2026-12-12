@@ -10,7 +10,7 @@ if(!KEY){console.error('YT_SERVER_KEY is not set. Add it under Settings → Secr
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const m=/SHARED-DETECT-START[^\n]*\n([\s\S]*?)\/\* ==== SHARED-DETECT-END/.exec(html);
 if(!m)throw new Error('Shared song rules not found in index.html');
-const R=new Function(m[1]+'\nreturn {YT_LANGS,ytGenres,ytWords,pickSong,ACODE};')();
+const R=new Function(m[1]+'\nreturn {YT_LANGS,ytGenres,ytWords,pickSong,tidySong,ACODE};')();
 
 async function yt(path,params){
   const u=new URL(API+'/'+path);for(const [k,v] of Object.entries({...params,key:KEY}))u.searchParams.set(k,v);
@@ -30,7 +30,7 @@ for(const l of R.YT_LANGS)for(const g of R.ytGenres(l)){
       q:R.ytWords(l,g),regionCode:'IN',...(code?{relevanceLanguage:code[0]}:{})});searches++;
     const ids=(s.items||[]).map(it=>it.id.videoId).filter(Boolean);
     const v=ids.length?await yt('videos',{part:'snippet,contentDetails,status',id:ids.join(','),maxResults:50}):{items:[]};
-    const songs=(v.items||[]).map(x=>R.pickSong(x,{lang:l,g})).filter(Boolean).map(({v,t,a,d,g})=>({v,t,a,d,g}));
+    const songs=(v.items||[]).map(x=>R.pickSong(x,{lang:l,g})).filter(Boolean).map(x=>R.tidySong(x,l,g)).filter(Boolean).map(({v,t,a,d,g})=>({v,t,a,d,g}));
     out.songs[k]=songs.length?songs:(old.songs[k]||[]);
     log.push(`${k}: ${songs.length}`);
   }catch(e){

@@ -970,7 +970,7 @@ curveUI();
 /* ======================================================================
    Step screens: start → language → genre → your set → player
    ====================================================================== */
-const YT_KEY='AIzaSyBnKYFZCEELY1xd0lOgrO0dRo8UR1lpNcM';                                     // YouTube Data API key, limited to this website in Google Cloud
+const YT_KEY='';   // no key on the public site: songs come from the nightly catalogue (catalog.json)                                     // YouTube Data API key, limited to this website in Google Cloud
 const SCREENS=['start','lang','genre','set','play'];
 const GENRES=['Party','Mass','Kuthu','Bhangra','Hip-hop','Romantic','Remix','Folk','Chill','Devotional'],SOUND=['Fast & loud','Groove','Slow & soft'];
 const ICX='<svg class="i" viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z"/></svg>';
@@ -1023,7 +1023,7 @@ function guessLang(o){
   if(LWORD.English.test(all)||a==='en')return 'English';
   return 'Other';
 }
-const GRULES=[['Devotional',/\b(devotional|bhajans?|aarti|bhakti|bhakthi|mantra|stotra)\b/i],['Remix',/\b(remix|mashup|dj|club mix|edm)\b/i],
+const GRULES=[['Devotional',/\b(devotional|bhajans?|aarti|bhakti|bhakthi|mantra|stotram?|yesu|yesuve|jesus|worship|ayyappa|sai baba|haji ali)\b/i],['Remix',/\b(remix|mashup|dj|club mix|edm)\b/i],
   ['Chill',/\b(lofi|lo-fi|lo fi|slowed|reverb|unplugged|acoustic|sad)\b/i],['Folk',/\b(folk|janapada|jaanapada|lavani|garba|dandiya|bihu)\b/i],
   ['Kuthu',/\b(kuthu|gaana)\b/i],['Bhangra',/\b(bhangra|dhol|giddha)\b/i],['Hip-hop',/\b(rap|hip ?-?hop)\b/i],['Mass',/\b(mass|bgm|whistle|theme song)\b/i],
   ['Romantic',/\b(romantic|love|ishq|pyaa?r|prema|preethi|kadhal|melody|duet)\b/i],['Party',/\b(party|dance|item song|club|dhamaka|naach|thumka|wedding|sangeet)\b/i]];
@@ -1035,6 +1035,7 @@ function cleanTitle(t){
   x=x.replace(/[([](?:[^)\]]*\b(official|lyric|lyrical|full|video|audio|4k|hd|song|from)\b[^)\]]*)[)\]]/gi,'').replace(/#\S+/g,'').replace(/\s{2,}/g,' ').trim();
   return (x||t).slice(0,90);
 }
+const NOT_SONG=/\b(teaser|promo|trailer|making of|behind the scenes|reaction|karaoke|instrumental|ringtone|status video|whatsapp status|interview|scene)\b/i;
 const COMPILATION=/\b(jukebox|non ?-?stop|back ?to ?back|all songs|full album|audio songs|video songs|top \d+|\d+ songs|songs collection|mashup 20\d\d)\b/i;
 const YT_LANGS=['Kannada','Hindi','Punjabi','Tamil','Telugu','Malayalam','English'];
 function wantedFor(l){const base=['Party','Romantic','Remix','Chill','Folk'];return l==='Punjabi'?['Bhangra',...base]:l==='Tamil'?['Kuthu',...base]:l==='Telugu'||l==='Kannada'?['Mass',...base]:base}
@@ -1044,11 +1045,18 @@ function ytWords(l,g){
     Folk:l==='Kannada'?'janapada song':l==='Hindi'?'folk song':'folk song',Chill:'lofi song',Devotional:'devotional song'}[g]||g+' song';
   return `${l} ${w} -jukebox -nonstop -"non stop" -"back to back"`;
 }
+const INDIC=/[\u0900-\u0DFF]/;
+function tidySong(x,l,g){                                       // title-only check, also run on saved catalogues: drops non-songs, fixes devotional tags
+  if(COMPILATION.test(x.t)||NOT_SONG.test(x.t))return null;
+  if(l==='English'){const gl=guessLang({title:x.t,channel:x.a});if(INDIC.test(x.t)||gl!=='English'&&gl!=='Other')return null}
+  return guessGenre(x.t)==='Devotional'&&g!=='Devotional'?{...x,g:'Devotional'}:x;
+}
 function pickSong(v,want){                                     // one YouTube video → a song for HOOKD, or null if it doesn't fit
   const sn=v.snippet,d=isoSec(v.contentDetails.duration),raw=sn.title;
-  if(d<90||d>480||v.status.embeddable===false||v.status.privacyStatus==='private'||COMPILATION.test(raw))return null;
+  if(d<90||d>480||v.status.embeddable===false||v.status.privacyStatus==='private'||COMPILATION.test(raw)||NOT_SONG.test(raw))return null;
   const lang=guessLang({title:raw,channel:sn.channelTitle,desc:(sn.description||'').slice(0,400),audio:sn.defaultAudioLanguage||sn.defaultLanguage,tags:sn.tags});
   if(want.lang!=='English'&&lang!==want.lang&&lang!=='Other'&&lang!=='English')return null;   // a song in another language
+  if(want.lang==='English'&&(lang!=='English'&&lang!=='Other'||INDIC.test(raw)))return null;
   const g=guessGenre([raw,(sn.tags||[]).join(' ')].join(' '));
   return {v:v.id,t:cleanTitle(raw),a:sn.channelTitle.replace(/ - Topic$/,''),d,l:want.lang,g:g==='Other'||g==='Devotional'&&want.g!=='Devotional'?want.g:g};
 }
@@ -1167,7 +1175,7 @@ const CAT_URLS=['https://raw.githubusercontent.com/sampreet007/hookd/main/catalo
 let CAT=null,catP=null;
 function loadCatalog(){
   return catP||(catP=(async()=>{
-    for(const u of CAT_URLS){try{const r=await fetch(u,{cache:'no-cache'});if(r.ok){const j=await r.json();if(j&&j.songs){CAT=j;LS.set('hookd_catalog',JSON.stringify(j));return}}}catch(e){}}
+    for(const u of CAT_URLS){try{const r=await fetch(u,{cache:'no-cache'});if(r.ok){const j=await r.json();if(j&&j.songs){for(const k in j.songs){const [l,g]=k.split('|');j.songs[k]=j.songs[k].map(x=>tidySong(x,l,g)).filter(Boolean)}CAT=j;LS.set('hookd_catalog',JSON.stringify(j));return}}}catch(e){}}
     try{CAT=JSON.parse(LS.get('hookd_catalog')||'null')}catch(e){}   // offline: the last copy this phone saw
   })());
 }
