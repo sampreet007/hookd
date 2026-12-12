@@ -104,6 +104,13 @@ body.mini-on .screen{padding-bottom:84px}
 .pl label span{flex:1;font-weight:700;overflow-wrap:anywhere}
 .pl label small{color:var(--mute);font-weight:500;white-space:nowrap}
 .pl .row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.plnote{margin:10px 0 0;padding:12px 14px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);font-size:14px;color:var(--ink)}
+.plnote[hidden]{display:none}
+.paste{margin-top:14px}
+.pasterow{display:flex;gap:8px}
+.pasterow input{flex:1;min-height:46px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:0 14px;font-size:16px}
+.pasterow input:focus{border-color:var(--green);outline:none}
+.paste small{display:block;margin-top:6px;color:var(--mute);font-size:13px}
 
 /* language and genre pickers */
 .picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -261,10 +268,14 @@ select:focus{border-color:var(--green);outline:none}
     </button>
   </div>
   <div class="pl" id="plBox" hidden>
-    <h3>Pick your playlists</h3>
+    <h3 id="plTitle">Pick your playlists</h3>
     <p class="sub" style="margin:4px 0 0;font-size:14px">HOOKD keeps only songs between 1 and 10 minutes long that can be played outside YouTube.</p>
+    <p class="plnote" id="plNote" hidden></p>
     <ul id="plList"></ul>
-    <div class="row2"><button type="button" class="btn" id="plLoad" disabled>Load songs</button><button type="button" class="ghost" id="plCancel">Cancel</button></div>
+    <div class="paste"><label class="lbl" for="plUrl" id="plUrlLbl">Or paste a YouTube playlist link</label>
+      <div class="pasterow"><input id="plUrl" type="url" inputmode="url" autocomplete="off" placeholder="youtube.com/playlist?list=…"><button type="button" class="ghost" id="plAdd">Add</button></div>
+      <small>Works with public and unlisted playlists, including ones made by other people.</small></div>
+    <div class="row2"><button type="button" class="btn" id="plLoad" disabled>Load songs</button><button type="button" class="ghost" id="plSwitch">Use another account</button><button type="button" class="ghost" id="plCancel">Cancel</button></div>
   </div>
   <p class="msg" id="startMsg" aria-live="polite"></p>
 </div></section>
@@ -1112,9 +1123,9 @@ const YT_SCOPE='https://www.googleapis.com/auth/youtube.readonly';
 const live=()=>tok&&Date.now()<tokExp;
 function gis(){return gisP||(gisP=new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2){res();return}
   const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=res;sc.onerror=()=>{gisP=null;rej(new Error('load'))};document.head.appendChild(sc)}))}
-function signIn(cb){                                           // call from a tap: Google opens a pop-up
+function signIn(cb,pick){                                      // call from a tap: Google opens a pop-up
   if(!GOOGLE_CLIENT_ID){startMsg('Google sign-in isn\'t set up yet. Add your Google client ID to HOOKD first (see the setup guide), or continue without signing in.',true);return}
-  if(live()){cb();return}
+  if(live()&&!pick){cb();return}
   const run=()=>{
     if(!tc)tc=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:YT_SCOPE,
       callback:r=>{if(r.error){startMsg('Google sign-in didn\'t finish: '+r.error,true);return}
@@ -1123,7 +1134,7 @@ function signIn(cb){                                           // call from a ta
           startMsg('HOOKD wasn\'t given permission to see your YouTube playlists. Tap sign in again and tick the box for "View your YouTube account".',true);return}
         tok=r.access_token;tokExp=Date.now()+((+r.expires_in||3600)-60)*1000;LS.set('hookd_signed','1');const f=tcb;tcb=null;f&&f()},
       error_callback:e=>startMsg(e&&e.type==='popup_closed'?'Sign-in was closed before it finished.':'Google sign-in failed. Check that pop-ups are allowed.',true)});
-    tcb=cb;tc.requestAccessToken({prompt:LS.get('hookd_signed')?'':'consent'});
+    tcb=cb;tc.requestAccessToken({prompt:pick?'select_account':LS.get('hookd_signed')?'':'consent'});
   };
   window.google&&google.accounts&&google.accounts.oauth2?run():(startMsg('Opening Google sign-in…'),gis().then(run,()=>startMsg('Couldn\'t reach Google. Check your connection.',true)));
 }
@@ -1143,7 +1154,7 @@ async function yt(path,params){
       quotaExceeded:'YouTube\'s daily limit for HOOKD is used up. Try again tomorrow.',dailyLimitExceeded:'YouTube\'s daily limit for HOOKD is used up. Try again tomorrow.',
       authError:'Your Google sign-in expired. Tap sign in again.',UNAUTHENTICATED:'Your Google sign-in expired. Tap sign in again.'}[why];
     if(r.status===401||/insufficient|SCOPE/i.test(why)){tok=null;tokExp=0;try{localStorage.removeItem('hookd_signed')}catch(e){}}   // next tap asks Google again, with the permission screen
-    throw new Error((say||m||'YouTube returned an error.')+` (code: ${why})`);
+    const x=new Error((say||m||'YouTube returned an error.')+` (code: ${why})`);x.why=why;throw x;
   }
   return j;
 }
@@ -1154,15 +1165,51 @@ async function loadPlaylists(){
     PLS=[];let page='';
     for(let k=0;k<4;k++){const j=await yt('playlists',{part:'snippet,contentDetails',mine:'true',maxResults:50,...(page?{pageToken:page}:{})});
       PLS.push(...(j.items||[]).map(p=>({id:p.id,name:p.snippet.title,n:p.contentDetails.itemCount})));page=j.nextPageToken;if(!page)break}
-  }catch(e){startMsg('Couldn\'t load your playlists: '+e.message,true);return}
-  if(!PLS.length){startMsg('Your YouTube account has no playlists yet. Make one on YouTube, or continue without signing in.',true);return}
-  let picked=[];try{picked=JSON.parse(LS.get('hookd_pls')||'[]')}catch(e){}
-  $('plList').innerHTML=PLS.map(p=>`<li><label><input type="checkbox" value="${esc(p.id)}"${picked.includes(p.id)?' checked':''}><span>${esc(p.name)}</span><small>${p.n} video${p.n===1?'':'s'}</small></label></li>`).join('');
-  $('plBox').hidden=false;startMsg('');plUI();$('plBox').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){
+    if(!/channelNotFound|youtubeSignupRequired/.test(e.why||'')){startMsg('Couldn\'t load your playlists: '+e.message,true);return}
+    PLS=[];
+  }
+  try{JSON.parse(LS.get('hookd_extra_pls')||'[]').forEach(p=>{if(!PLS.some(q=>q.id===p.id))PLS.push(p)})}catch(e){}   // links you pasted before
+  $('plNote').hidden=!!PLS.length;$('plTitle').textContent=PLS.length?'Pick your playlists':'Add a playlist';$('plUrlLbl').textContent=PLS.length?'Or paste a YouTube playlist link':'Paste a YouTube playlist link';
+  $('plNote').textContent='This Google account has no YouTube channel, so it has no playlists of its own to list. Paste a playlist link below instead. If your playlists are on another YouTube channel, tap Use another account and choose that channel.';
+  renderPls();$('plBox').hidden=false;startMsg('');$('plBox').scrollIntoView({behavior:'smooth',block:'start'});
+  if(!PLS.length)$('plUrl').focus({preventScroll:true});
 }
+function renderPls(){
+  let picked=[];try{picked=JSON.parse(LS.get('hookd_pls')||'[]')}catch(e){}
+  $('plList').innerHTML=PLS.map(p=>`<li><label><input type="checkbox" value="${esc(p.id)}"${picked.includes(p.id)||p.just?' checked':''}><span>${esc(p.name)}</span><small>${p.n} video${p.n===1?'':'s'}</small></label></li>`).join('');
+  plUI();
+}
+function listId(text){
+  const t=(text||'').trim(),m=/[?&]list=([\w-]+)/.exec(t);
+  if(m)return m[1];
+  return /^[\w-]{12,}$/.test(t)?t:null;
+}
+$('plAdd').addEventListener('click',async()=>{
+  const id=listId($('plUrl').value);
+  if(!id){startMsg('That doesn\'t look like a playlist link. Open the playlist on YouTube, tap Share, then Copy link, and paste it here.',true);return}
+  if(/^(RD|LL)/.test(id)){startMsg(id.startsWith('RD')?'YouTube Mixes can\'t be read by apps. Save the songs to a playlist first.':'Liked videos can only be read for an account with a YouTube channel.',true);return}
+  if(!live()){signIn(()=>$('plAdd').click());return}
+  $('plAdd').disabled=true;startMsg('Looking up that playlist…');
+  try{
+    const j=await yt('playlists',{part:'snippet,contentDetails',id,maxResults:1});
+    const it=(j.items||[])[0];
+    if(!it){startMsg('HOOKD couldn\'t open that playlist. It may be private: set it to Unlisted or Public on YouTube and try again.',true)}
+    else{
+      const p={id:it.id,name:it.snippet.title+(it.snippet.channelTitle?' · '+it.snippet.channelTitle:''),n:it.contentDetails.itemCount};
+      PLS=PLS.filter(q=>q.id!==p.id);PLS.unshift({...p,just:true});
+      let ex=[];try{ex=JSON.parse(LS.get('hookd_extra_pls')||'[]')}catch(e){}
+      LS.set('hookd_extra_pls',JSON.stringify([p,...ex.filter(q=>q.id!==p.id)].slice(0,20)));
+      $('plUrl').value='';$('plNote').hidden=true;renderPls();startMsg(`Added "${it.snippet.title}". Tick any others, then tap Load songs.`);
+    }
+  }catch(e){startMsg('Couldn\'t open that playlist: '+e.message,true)}
+  $('plAdd').disabled=false;
+});
+$('plUrl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('plAdd').click()}});
 function plUI(){$('plLoad').disabled=!$('plList').querySelector('input:checked')}
 $('plList').addEventListener('change',plUI);
 $('plCancel').addEventListener('click',()=>{$('plBox').hidden=true});
+$('plSwitch').addEventListener('click',()=>{tok=null;tokExp=0;try{localStorage.removeItem('hookd_ytpool')}catch(e){}signIn(loadPlaylists,true)});
 const isoSec=t=>{const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(t||'');return m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0};
 function cleanTitle(t){
   let x=t.split(/\s[|｜]\s/)[0];
