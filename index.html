@@ -220,11 +220,6 @@ select:focus{border-color:var(--green);outline:none}
 .beats i.on:first-child{background:var(--gold)}
 .dropin{position:absolute;left:calc(var(--s)/2);top:-16px;transform:translateX(-50%);white-space:nowrap;z-index:4;box-shadow:0 6px 16px -6px #000;padding:7px 14px;border-radius:999px;background:rgba(10,15,13,.9);border:1px solid var(--green);color:var(--green);font:800 16px/1 Manrope,sans-serif;font-variant-numeric:tabular-nums}
 .dropin[hidden]{display:none}
-.partyin{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 14px;padding:clamp(14px,2.4vw,24px) clamp(18px,3vw,32px);border:3px solid var(--green);border-radius:clamp(18px,2vw,24px);background:#060606}
-.partyin[hidden]{display:none}
-.partyin b{display:block;font:900 clamp(34px,8vw,84px)/.95 Anybody,sans-serif;font-stretch:62%;text-transform:uppercase;color:var(--green)}
-.partyin small{display:block;margin-top:6px;font-size:clamp(14px,1.8vw,18px);color:#BFD9CA}
-.partyin span{font:900 clamp(56px,13vw,140px)/.85 Anybody,sans-serif;font-stretch:62%;color:var(--green);font-variant-numeric:tabular-nums}
 .dropin.hit{background:var(--green);color:var(--gink)}
 .stage{position:absolute;left:0;top:0;width:var(--s);height:var(--s);border-radius:16px;overflow:hidden;background:#0C1511;z-index:2;box-shadow:0 24px 50px -18px #000,inset 0 0 0 1px rgba(255,255,255,.06),0 0 calc(var(--pulse)*44px) calc(var(--pulse)*3px) rgba(52,227,139,calc(var(--pulse)*.6))}
 .stage .yt{position:absolute;inset:0;transition:opacity .8s}
@@ -402,7 +397,6 @@ body.mini-on .credit{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 <!-- 5. Player -->
 <section class="screen" id="scr-play" aria-labelledby="h-play"><div class="col">
   <div class="ptop"><h2 id="h-play" tabindex="-1">Now playing</h2><span style="display:flex;gap:8px"><button type="button" class="ghost" id="shareSet">Share</button><button type="button" class="ghost" id="newSet">New set</button></span></div>
-  <div class="partyin" id="partyIn" role="status" hidden><div><b>Party starting…</b><small id="partyMsg">Get ready, the first song is on its way</small></div><span id="partyN" aria-hidden="true"></span></div>
   <section class="deck" id="deck" aria-label="Player">
     <div class="booth">
       <div class="dropin" id="dropIn" hidden></div>
@@ -547,26 +541,10 @@ window.ytReady.then(()=>{
 
 function status(m){$('status').textContent=m||''}
 const YT_BLOCKED='YouTube can\'t be reached on this phone. Its network, Private DNS or ad blocker may be blocking YouTube. Try another network or set Private DNS to Automatic, or use songs from your phone.';
-setTimeout(()=>{if(!rdy.A){window.ytFail=1;if(pending){status(YT_BLOCKED);partyEnd()}}},15000);   // the player never loaded
-/* "Party starting…" countdown before the first YouTube song: covers the wait (loading, or an ad YouTube plays first).
-   It sits above the player and never hides or mutes it. Goes away once the countdown is done and the song is playing. */
-let party=null;
-function partyEnd(){if(party){clearInterval(party.tm);party=null}$('partyIn').hidden=true}
-function partyStart(){
-  partyEnd();party={n:5,on:false,t:performance.now()};
-  const tick=()=>{
-    if(!party)return;
-    $('partyN').textContent=party.n>0?party.n:'';
-    $('partyMsg').textContent=party.n>0?'Get ready, the first song is on its way':'Almost there…';
-    if((party.n<=0&&party.on)||performance.now()-party.t>90000){partyEnd();return}
-    party.n--;
-  };
-  $('partyIn').hidden=false;tick();party.tm=setInterval(tick,1000);
-}
+setTimeout(()=>{if(!rdy.A){window.ytFail=1;if(pending)status(YT_BLOCKED)}},15000);   // the player never loaded
 function startSet(q){
   if(!q.length)return;
-  if(!rdy.A){pending=q;status(window.ytFail?YT_BLOCKED:'Loading the player…');renderQueue(q,-1);if(window.ytFail)partyEnd();else if(!party)partyStart();return}
-  if(!party)partyStart();
+  if(!rdy.A){pending=q;status(window.ytFail?YT_BLOCKED:'Loading the player…');renderQueue(q,-1);return}
   if(mode==='my')myStopAll();
   mode='yt';
   queue=q;fading=null;pre=null;fails=0;needTap=false;watch=null;played=new Set();
@@ -602,7 +580,7 @@ function show(k){$('slotA').classList.toggle('off',k!=='A');$('slotB').classList
 function onState(k,st){
   if(pre&&k===pre.k&&st===1&&!pre.ready){pre.ready=true;P[k].pauseVideo();return}
   if(fading&&k===fading.to&&st===1&&!fading.t0){fading.t0=performance.now();show(k);render(fading.i);status(`Mixed in after ${((fading.t0-fading.asked)/1000).toFixed(1)}s`)}
-  if(st===1){fails=0;if(k===act){if(party)party.on=true;watch=null;needTap=false;if(!playing&&!fading&&mode==='yt'){playing=true;render();status('')}}}   // it's playing, whatever we thought: carry on with the set
+  if(st===1){fails=0;if(k===act){watch=null;needTap=false;if(!playing&&!fading&&mode==='yt'){playing=true;render();status('')}}}   // it's playing, whatever we thought: carry on with the set
   if(k===act&&st===1&&!fading&&t0Load){status(`Started in ${((performance.now()-t0Load)/1000).toFixed(1)}s`);t0Load=0}
   if(mode==='yt'&&k===act&&st===0&&!fading&&playing)load(idx+1,false);
 }
@@ -622,7 +600,7 @@ function onErr(k,code){
     const i=fading.i,t=(queue[i]||{}).t;fading=null;swapIn(i,code);renderQueue(queue,idx);status(`Swapped "${t}" for another song: ${why}`);
     if(queue[i])load(i,true);return}                              // no song left: the current one plays out, then the set ends
   if(k===act){                                                    // nothing is playing: only this can stall the set
-    if(++fails>=8){partyEnd();watch=null;pre=null;playing=false;render();status(code===101||code===150?`YouTube wouldn't play the last ${fails} songs here: their owners only allow them on YouTube itself (code ${code}). Tap ▶ to try more, or pick another genre.`:`YouTube wouldn't play the last ${fails} songs (code ${code}). `+YT_BLOCKED);return}
+    if(++fails>=8){watch=null;pre=null;playing=false;render();status(code===101||code===150?`YouTube wouldn't play the last ${fails} songs here: their owners only allow them on YouTube itself (code ${code}). Tap ▶ to try more, or pick another genre.`:`YouTube wouldn't play the last ${fails} songs (code ${code}). `+YT_BLOCKED);return}
     const t=(queue[idx]||{}).t;swapIn(idx,code);status(`Swapped "${t}" for another song: ${why}`);load(idx,false);
   }
 }
@@ -638,7 +616,7 @@ function ytFadeOut(){                                          // set over: fade
     clearInterval(endFade);endFade=0;P[k].stopVideo();P[k].setVolume(100);
   },300);
 }
-function endSet(){partyEnd();ytFadeOut();$('seek').disabled=$('setStart').disabled=true;if(mode==='my')myStopAll();playing=false;idx=queue.length;$('rec').classList.remove('on');fading=null;pre=null;$('playBtn').innerHTML=IC.play;$('miniPlay').innerHTML=IC.play;$('miniT').textContent='Set finished';$('nowT').textContent='Set finished';$('nowA').textContent='Tap New set to build another';miniUI();if(route==='play')go('end')}
+function endSet(){ytFadeOut();$('seek').disabled=$('setStart').disabled=true;if(mode==='my')myStopAll();playing=false;idx=queue.length;$('rec').classList.remove('on');fading=null;pre=null;$('playBtn').innerHTML=IC.play;$('miniPlay').innerHTML=IC.play;$('miniT').textContent='Set finished';$('nowT').textContent='Set finished';$('nowA').textContent='Tap New set to build another';miniUI();if(route==='play')go('end')}
 
 setInterval(()=>{
   if(mode!=='yt'||!playing||idx<0)return;
@@ -653,7 +631,7 @@ setInterval(()=>{
   if(watch&&p.getPlayerState){                                   // the song hasn't started yet
     const st=p.getPlayerState(),wait=performance.now()-watch.t;
     const x=watch.slow?30000:0;                                 // after a cut-over: give an ad time to finish
-    if(wait>10000+x&&(st===-1||st===5||st===2)&&!needTap){partyEnd();needTap=true;playing=false;render();status('Tap ▶ to start the music. This browser didn\'t let it start by itself.');return}
+    if(wait>10000+x&&(st===-1||st===5||st===2)&&!needTap){needTap=true;playing=false;render();status('Tap ▶ to start the music. This browser didn\'t let it start by itself.');return}
     if(wait>15000+x&&st!==1&&!needTap){watch=null;onErr(act,'timeout');return}
   }
   if(!p.getCurrentTime||p.getPlayerState()!==1)return;
@@ -942,7 +920,7 @@ function mySet(q){
 function runSet(q,label){
   if(!q.length){status('No songs in this set.');return}
   if(rdy.A)P.A.stopVideo();if(rdy.B)P.B.stopVideo();
-  partyEnd();myStopAll();mode='my';queue=q;idx=-1;played=new Set();fading=null;pre=null;playing=true;myAct='A';
+  myStopAll();mode='my';queue=q;idx=-1;played=new Set();fading=null;pre=null;playing=true;myAct='A';
   vol('A',1);vol('B',0);
   $('idle').style.display='';$('idleText').textContent=label;show('none');
   $('playBtn').disabled=$('skipBtn').disabled=false;
