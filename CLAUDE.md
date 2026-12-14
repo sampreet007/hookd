@@ -12,7 +12,7 @@ A party DJ web app by Sampreet (Sam). It builds non-stop Indian party sets where
 - `sw.js`: service worker, network-first for own files. **Bump `VERSION` (`hookd-vN`) on every deploy.**
 - `manifest.webmanifest`, `icons/`: installable app (PWA). `og-image.jpg` + `og:` tags: WhatsApp link preview.
 - `catalog.json`: YouTube songs for every language × genre, rebuilt nightly (see below). The app reads it from the same site first, then raw.githubusercontent.com as a backup (some Indian networks, e.g. Jio, block raw.githubusercontent.com).
-- `scripts/build-catalog.mjs` + `.github/workflows/catalog.yml`: the nightly job (08:17 UTC = 1:47 pm IST). ~50 `search.list` calls, so it fits YouTube's 100/day search quota. Keeps yesterday's songs for any search that fails or hits the quota.
+- `scripts/build-catalog.mjs` + `.github/workflows/catalog.yml`: the nightly job (08:17 UTC = 1:47 pm IST). ~50 `search.list` calls, so it fits YouTube's 100/day search quota. The catalogue grows: each night's results go first, earlier songs are kept (deduped by video id, max 200 per list), and earlier songs whose video was deleted, made private or blocked from embedding are removed (`videos.list` status check, 1 unit per 50).
 - **Shared song rules**: the block between `SHARED-DETECT-START` and `SHARED-DETECT-END` in `index.html` (language/genre guessing, title cleaning, filters, `pickSong`, `tidySong`, `songName`). The nightly script extracts and runs this block with `new Function`, so the app and the job always agree. Keep it free of DOM/page code.
 
 ## Flow (step screens, hash routes)

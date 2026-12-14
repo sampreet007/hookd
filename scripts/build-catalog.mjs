@@ -21,6 +21,7 @@ async function yt(path,params){
 
 const ARTISTS_ONLY=process.env.ARTISTS_ONLY==='true';            // a manual run that only searches for artists, keeping the genre songs
 const ARTIST_BUDGET=+process.env.ARTIST_BUDGET||35;              // artist searches a night (100 quota units each); the rest wait for the next nights
+const KEEP=+process.env.KEEP_PER_LIST||200;                     // songs kept per language+genre (and per artist); the oldest unseen ones drop off past this
 let old={songs:{}};try{old=JSON.parse(await readFile(new URL('../catalog.json',import.meta.url),'utf8'))}catch(e){}
 const out={at:new Date().toISOString(),songs:{},artists:{}},log=[];let searches=0,stop=false;
 async function search(q,l,g){
@@ -31,13 +32,18 @@ async function search(q,l,g){
   const v=ids.length?await yt('videos',{part:'snippet,contentDetails,status',id:ids.join(','),maxResults:50}):{items:[]};
   return (v.items||[]).map(x=>R.pickSong(x,{lang:l,g})).filter(Boolean).map(x=>R.tidySong(x,l,x.g)).filter(Boolean).map(({v,t,a,d,g})=>({v,t,a,d,g}));
 }
+const fresh=new Set();                                          // videos YouTube returned tonight (known alive)
+function grow(now,before){                                     // tonight's songs first, then every earlier one not found again, each video once
+  for(const x of now)fresh.add(x.v);
+  const seen=new Set();return [...now,...(before||[])].filter(x=>!seen.has(x.v)&&seen.add(x.v)).slice(0,KEEP);
+}
 if(ARTISTS_ONLY)Object.assign(out.songs,old.songs);
 else for(const l of R.YT_LANGS)for(const g of R.ytGenres(l)){
   const k=l+'|'+g;
   if(stop){out.songs[k]=old.songs[k]||[];continue}            // keep yesterday's songs if YouTube's limit ran out
   try{
     const songs=await search(R.ytWords(l,g),l,g);
-    out.songs[k]=songs.length?songs:(old.songs[k]||[]);
+    out.songs[k]=grow(songs,old.songs[k]);
     log.push(`${k}: ${songs.length}`);
   }catch(e){
     log.push(`${k}: failed (${e.message})`);out.songs[k]=old.songs[k]||[];
@@ -53,11 +59,25 @@ for(const x of todo){
   const k=x.l+'|'+x.name;
   try{
     const songs=await search(R.artistWords(x.l,x.a),x.l,R.ytGenres(x.l)[0]);
-    if(songs.length)out.artists[k]=songs;out.artistsAt[k]=Date.now();log.push(`@${k}: ${songs.length}`);
+    if(songs.length)out.artists[k]=grow(songs,out.artists[k]);out.artistsAt[k]=Date.now();log.push(`@${k}: ${songs.length}`);
   }catch(e){
     log.push(`@${k}: failed (${e.message})`);
     if(/quota|dailyLimit|rateLimit|keyInvalid|API_KEY|forbidden|accessNotConfigured/i.test(e.why||e.message))stop=true;
   }
+}
+// drop earlier songs whose video was deleted, made private or blocked from other sites (1 quota unit per 50 videos)
+if(!stop&&!ARTISTS_ONLY){
+  const lists=[...Object.values(out.songs),...Object.values(out.artists)];
+  const check=[...new Set(lists.flat().map(x=>x.v))].filter(v=>!fresh.has(v)),gone=new Set();
+  try{
+    for(let i=0;i<check.length;i+=50){
+      const ids=check.slice(i,i+50),r=await yt('videos',{part:'status',id:ids.join(','),maxResults:50}),ok=new Set();
+      for(const x of r.items||[])if(x.status.embeddable!==false&&x.status.privacyStatus!=='private')ok.add(x.id);
+      for(const v of ids)if(!ok.has(v))gone.add(v);
+    }
+    for(const o of [out.songs,out.artists])for(const k in o)o[k]=o[k].filter(x=>!gone.has(x.v));
+    log.push(`checked ${check.length} earlier songs, removed ${gone.size}`);
+  }catch(e){log.push(`check of earlier songs failed, kept them (${e.message})`)}
 }
 const total=Object.values(out.songs).reduce((a,x)=>a+x.length,0);
 console.log(log.join('\n'));console.log(`${searches} searches, ${total} songs`);
