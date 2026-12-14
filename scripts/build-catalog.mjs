@@ -27,7 +27,6 @@ const LABELS_ONLY=process.env.LABELS_ONLY==='true';              // a manual run
 const TITLES_ONLY=process.env.TITLES_ONLY==='true';              // a manual run that only fetches full titles for songs saved without one (no quota used)
 const GENRES_ONLY=process.env.GENRES_ONLY==='true';              // a manual run that only works out every saved song's genre again (1 quota unit per 50 songs)
 const ARTIST_BUDGET=+process.env.ARTIST_BUDGET||35;              // artist searches a night (100 quota units each); the rest wait for the next nights
-const KEEP=+process.env.KEEP_PER_LIST||400;                     // songs kept per language+genre (and per artist), most viewed first
 const UNIT_BUDGET=+process.env.UNIT_BUDGET||9800;               // stop reading label channels before this much quota is used
 const MIN_VIEWS=+process.env.MIN_VIEWS||500000;                  // label uploads below this many views are left out
 // music label channels per language: their uploads are read 50 at a time for 2 quota units (a search costs 100 for 50)
@@ -39,7 +38,7 @@ const LABELS={
   Kannada:['@anandaudio','@prkaudio','@saregamakannada','@laharimusic','@a2music'],
   Malayalam:['@muzik247','@saregamamalayalam','@satyamaudios'],
   English:['@edsheeran','@taylorswift','@theweeknd','@dualipa','@brunomars','@justinbieber','@billieeilish','@coldplay','@imaginedragons','@calvinharris','@davidguetta','@alanwalkermusic','@shakira','@rihanna']};
-let old={songs:{}};try{old=JSON.parse(await readFile(new URL('../catalog.json',import.meta.url),'utf8'))}catch(e){}
+let old={songs:{}};try{old=JSON.parse(await readFile(new URL('../catalog.json',import.meta.url),'utf8'))}catch(e){if(e.code!=='ENOENT'){console.error('catalog.json could not be read, so nothing was changed: '+e.message);process.exit(1)}}
 const out={at:new Date().toISOString(),songs:{},artists:{}},log=[];let searches=0,stop=false;
 async function search(q,l,g){
   const code=Object.entries(R.ACODE).find(([,x])=>x===l);
@@ -149,11 +148,12 @@ if(!ARTISTS_ONLY&&!GENRES_ONLY&&!stop){
   for(const k in found){const l=k.split('|')[0];if(R.ytGenres(l).includes(k.split('|')[1]))out.songs[k]=grow(found[k],out.songs[k])}
   log.push(`labels: ${labelSongs} songs with a genre, ${unsorted} left out with no known genre, ${units-before} quota units`);
 }
+const gone=new Set();
 // drop earlier songs whose video was deleted, made private or blocked from other sites, refresh their full titles and work out their genre again (1 quota unit per 50 videos)
 if(!stop&&!ARTISTS_ONLY){
   const lists=[...Object.values(out.songs),...Object.values(out.artists)];
   var views=new Map(),titles=new Map(),genres=new Map();
-  const check=[...new Set(lists.flat().map(x=>x.v))].filter(v=>!fresh.has(v)),gone=new Set();
+  const check=[...new Set(lists.flat().map(x=>x.v))].filter(v=>!fresh.has(v));
   try{
     for(let i=0;i<check.length;i+=50){
       const ids=check.slice(i,i+50),r=await yt('videos',{part:'snippet,status,statistics',id:ids.join(','),maxResults:50}),ok=new Set();
@@ -162,21 +162,33 @@ if(!stop&&!ARTISTS_ONLY){
     }
     for(const o of [out.songs,out.artists])for(const k in o)o[k]=o[k].filter(x=>!gone.has(x.v)).map(x=>views.has(x.v)?{...withTitle(x,titles.get(x.v),k.split('|')[0]),n:views.get(x.v)}:x);
     log.push(`checked ${check.length} earlier songs, removed ${gone.size}`);
-    // every song needs a known genre: each one goes to its own genre's list, and songs whose genre can't be told are left out
+    // each song goes to its own genre's list. If its genre can't be told any more (title or tags edited, rules changed), it stays where it was;
+    // only a manual genres_only run leaves such songs out
     const sorted={};let moved=0,unknown=0;
+    const genreOf=(x,l)=>{const g=genres.has(x.v)?genres.get(x.v):x.g;return R.ytGenres(l).includes(g)||GENRES_ONLY?g:x.g};
     for(const l of R.YT_LANGS)for(const g of R.ytGenres(l))sorted[l+'|'+g]=[];
     for(const k in out.songs){const l=k.split('|')[0];for(const x of out.songs[k]){
-      const g=genres.has(x.v)?genres.get(x.v):x.g;
+      const g=genreOf(x,l);
       if(!R.ytGenres(l).includes(g)){unknown++;continue}
       if(g!==k.split('|')[1])moved++;
       const to=sorted[l+'|'+g];if(!to.some(y=>y.v===x.v))to.push(g===x.g?x:{...x,g});
     }}
     out.songs=sorted;
-    for(const k in out.artists){const l=k.split('|')[0];out.artists[k]=out.artists[k].map(x=>{const g=genres.has(x.v)?genres.get(x.v):x.g;return R.ytGenres(l).includes(g)?(g===x.g?x:{...x,g}):(unknown++,null)}).filter(Boolean)}
+    for(const k in out.artists){const l=k.split('|')[0];out.artists[k]=out.artists[k].map(x=>{const g=genreOf(x,l);return R.ytGenres(l).includes(g)?(g===x.g?x:{...x,g}):(unknown++,null)}).filter(Boolean)}
     log.push(`genres: ${moved} songs moved to their own genre, ${unknown} left out with no known genre`);
   }catch(e){log.push(`check of earlier songs failed, kept them (${e.message})`)}
 }
-for(const o of [out.songs,out.artists])for(const k in o)o[k]=o[k].slice().sort((a,b)=>(b.n||0)-(a.n||0)).slice(0,KEEP);   // most viewed first
+// safety net: every song from the old catalogue stays unless its video is gone or its genre is no longer offered (or a genres_only run left it out)
+const lost={songs:0,artists:0};
+for(const o of ['songs','artists'])for(const k in old[o]||{}){
+  const have=new Set((o==='songs'?Object.values(out.songs).flat():out.artists[k]||[]).map(x=>x.v)),l=k.split('|')[0];   // a song may sit in another genre now; an artist list keeps its own
+  for(const x of old[o][k]){
+    if(have.has(x.v)||gone.has(x.v)||GENRES_ONLY||!R.ytGenres(l).includes(x.g))continue;
+    const to=o==='songs'?l+'|'+x.g:k;(out[o][to]||(out[o][to]=[])).push(x);have.add(x.v);lost[o]++;
+  }
+}
+if(lost.songs||lost.artists)log.push(`put back ${lost.songs} earlier songs and ${lost.artists} artist songs`);
+for(const o of [out.songs,out.artists])for(const k in o)o[k]=o[k].slice().sort((a,b)=>(b.n||0)-(a.n||0));   // most viewed first, no limit: earlier songs are never pushed out
 const total=Object.values(out.songs).reduce((a,x)=>a+x.length,0);
 console.log(log.join('\n'));console.log(`${searches} searches, ${units} quota units, ${total} songs`);
 if(!total){console.error('No songs found: keeping the old catalogue.');process.exit(1)}

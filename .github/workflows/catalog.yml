@@ -17,7 +17,7 @@ on:
         type: boolean
         default: false
       genres_only:
-        description: Only work out every saved song's genre again (uses little quota)
+        description: Only work out every saved song's genre again; songs with no known genre are left out (uses little quota)
         type: boolean
         default: false
 permissions:
