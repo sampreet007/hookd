@@ -23,7 +23,7 @@ A party DJ web app by Sampreet (Sam). It builds non-stop Indian party sets where
 2. **Language**: Kannada, Hindi, Punjabi, Tamil, Telugu, Malayalam, English (multi-select).
 3. **Genre per language**: Party, Mass, Kuthu, Bhangra, Hip-hop, Romantic, Remix, Folk, Chill, Devotional. Nothing picked = Party (YouTube source).
 4. **Your set**: approve list (move, remove, fix language/genre, remembered per video in localStorage), song count or **Party length**, how long each song plays (45 s to 4 min), **Order: Hits first / Fully random**, energy curve (phone songs only), Shuffle again.
-5. **Player**: record-sleeve player, seek bar, Set as start (saves hook), Mixer (beat & drop match), Keep screen on, **Stay in this genre**, **Next drop in N** countdown, Share, New set. Mini player on other screens for phone songs.
+5. **Player**: record-sleeve player, seek bar, Set as start (saves hook), Mixer (beat & drop match), Keep screen on, **Next drop in N** countdown, Share, New set. Mini player on other screens for phone songs. When a set ends the last song fades out and `#end` shows two full-screen buttons: **Set recap** (`#recap`: stats, song list, Play it again) and **Keep it going** (exactly 5 more matching songs, then `#end` again). "Stay in this genre" was removed at the owner's request; don't bring it back.
 
 ## Playback
 

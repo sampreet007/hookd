@@ -422,7 +422,6 @@ body.mini-on .credit{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
     <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Song position: drag to choose where it plays from" disabled>
     <div class="times"><span id="tCur">0:00</span><span id="tLen">0:00</span></div>
     <div class="tools">
-      <button type="button" class="ghost" id="stayBtn" aria-pressed="false">Stay in this genre: off</button>
       <button type="button" class="ghost" id="setStart" disabled>Set as start</button>
       <button type="button" class="ghost" id="wakeBtn" aria-pressed="true">Keep screen on</button>
       <button type="button" class="ghost" id="mixBtn" aria-pressed="false">Mixer: beat &amp; drop match off</button>
@@ -570,7 +569,7 @@ function startSet(q){
   if(!party)partyStart();
   if(mode==='my')myStopAll();
   mode='yt';
-  queue=q;fading=null;pre=null;fails=0;needTap=false;watch=null;played=new Set();capLen=0;
+  queue=q;fading=null;pre=null;fails=0;needTap=false;watch=null;played=new Set();
   P.A.stopVideo();if(rdy.B)P.B.stopVideo();act='A';
   $('idle').style.display='none';playing=true;
   $('playBtn').disabled=$('skipBtn').disabled=false;
@@ -627,7 +626,7 @@ function onErr(k,code){
     const t=(queue[idx]||{}).t;swapIn(idx,code);status(`Swapped "${t}" for another song: ${why}`);load(idx,false);
   }
 }
-let endFade=0,played=new Set(),capLen=0;   // capLen: a Keep it going batch ends here, even with Stay in this genre on
+let endFade=0,played=new Set();
 function ytFadeOut(){                                          // set over: fade the last song out over ~3 s, then stop both players
   clearInterval(endFade);endFade=0;
   if(mode!=='yt'||!rdy.A)return;
@@ -684,7 +683,6 @@ function render(){
   $('playBtn').innerHTML=playing?IC.pause:IC.play;$('miniPlay').innerHTML=$('playBtn').innerHTML;$('miniT').textContent=s.t;$('miniA').dataset.sub=sub;if(!$('miniA').classList.contains('dropping'))$('miniA').textContent=sub;$('rec').classList.toggle('on',playing);$('playBtn').setAttribute('aria-label',playing?'Pause':'Play');
   renderQueue(queue,idx);
   if(typeof mediaMeta==='function')mediaMeta(s);
-  if(typeof stayFill==='function'&&stay&&idx!==stayIdx){stayIdx=idx;stayFill()}
 }
 function renderQueue(q,cur){
   $('queue').innerHTML=q.map((s,i)=>`<li class="${i===cur?'cur':''}"><span class="n">${i+1}</span><span>${esc(s.t)}</span><span class="lg">${esc(s.g||s.lang)}${mode==='my'&&s.bpm?' · '+Math.round(s.bpm)+' BPM':''}</span></li>`).join('');
@@ -931,7 +929,7 @@ function mySet(q){
 function runSet(q,label){
   if(!q.length){status('No songs in this set.');return}
   if(rdy.A)P.A.stopVideo();if(rdy.B)P.B.stopVideo();
-  partyEnd();myStopAll();mode='my';queue=q;idx=-1;played=new Set();capLen=0;fading=null;pre=null;playing=true;myAct='A';
+  partyEnd();myStopAll();mode='my';queue=q;idx=-1;played=new Set();fading=null;pre=null;playing=true;myAct='A';
   vol('A',1);vol('B',0);
   $('idle').style.display='';$('idleText').textContent=label;show('none');
   $('playBtn').disabled=$('skipBtn').disabled=false;
@@ -1118,7 +1116,8 @@ const SCREENS=['start','lang','genre','artist','set','play','end','recap'];
 const GENRES=['Party','Mass','Kuthu','Bhangra','Hip-hop','Romantic','Remix','Folk','Chill','Devotional'],SOUND=['Fast & loud','Groove','Slow & soft'];
 const ICX='<svg class="i" viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z"/></svg>';
 const ICU='<svg class="i" viewBox="0 0 24 24"><path d="M12 5 5 12l1.4 1.4 4.6-4.6V19h2V8.8l4.6 4.6L19 12z"/></svg>',ICD='<svg class="i" viewBox="0 0 24 24"><path d="m12 19 7-7-1.4-1.4-4.6 4.6V5h-2v10.2l-4.6-4.6L5 12z"/></svg>';
-let route='',SRC=null,POOL=[],SET=[],selLangs=new Set(),selGen={},stay=LS.get('hookd_stay')==='1',stayIdx=-1,ytAway=false;
+let route='',SRC=null,POOL=[],SET=[],selLangs=new Set(),selGen={},ytAway=false;
+try{localStorage.removeItem('hookd_stay')}catch(e){}   // the old Stay in this genre setting
 const keyOfSong=s=>s.v||s.id;
 function startMsg(m,err){$('startMsg').textContent=m||'';$('startMsg').classList.toggle('err',!!err)}
 
@@ -1542,7 +1541,6 @@ for(const id of ['plen','order']){
 }
 $('playSet').addEventListener('click',()=>{
   if(!SET.length)return;
-  stayIdx=-1;
   if(SRC==='my'){mySet(SET.slice());go('play')}
   else{go('play');startSet(SET.slice())}                       // show the player first: phones won't start a hidden video
 });
@@ -1558,7 +1556,7 @@ function moreSongs(n){                                         // same picks fir
 $('endMore').addEventListener('click',()=>{
   const more=moreSongs(5);
   if(!more.length){$('endMsg').textContent='No more songs left for your picks. Tap Set recap, or build a new set.';return}
-  const i=queue.length;queue.push(...more);capLen=queue.length;
+  const i=queue.length;queue.push(...more);
   go('play');playing=true;
   if(mode==='my'){ensureAudio();myLoad(i,false)}
   else{clearInterval(endFade);endFade=0;fading=null;pre=null;fails=0;needTap=false;load(i,false)}
@@ -1572,7 +1570,7 @@ function renderRecap(){
   $('rcList').innerHTML=songs.map((s,i)=>`<li><span class="n">${i+1}</span><div><b>${esc(s.t)}</b><small>${esc(s.a)} · ${esc(s.lang)}${s.g?' · '+esc(s.g):''}</small></div></li>`).join('');
 }
 $('rcAgain').addEventListener('click',()=>{
-  const q=queue.filter(s=>played.has(s));const again=(q.length?q:queue).slice();stayIdx=-1;
+  const q=queue.filter(s=>played.has(s));const again=(q.length?q:queue).slice();
   if(mode==='my'){mySet(again);go('play')}
   else{go('play');startSet(again)}
 });
@@ -1586,31 +1584,6 @@ async function shareHookd(){
   window.open('https://wa.me/?text='+encodeURIComponent(text+' '+SHARE_URL),'_blank','noopener');
 }
 $('shareBtn').addEventListener('click',shareHookd);$('shareSet').addEventListener('click',shareHookd);
-
-/* ---------- Stay in this genre ---------- */
-function stayUI(){$('stayBtn').setAttribute('aria-pressed',stay);$('stayBtn').textContent=`Stay in this genre: ${stay?'on':'off'}`}
-stayUI();
-$('stayBtn').addEventListener('click',()=>{
-  stay=!stay;LS.set('hookd_stay',stay?'1':'0');stayUI();
-  const s=queue[idx];
-  if(stay&&s){stayIdx=idx;stayFill();status(`Staying with ${s.g||'this genre'}${s.lang?' · '+s.lang:''}: the next songs match the one playing.`)}
-  else status('Back to the mixed set.');
-});
-function stayFill(){                                           // keeps the songs after the current one in its genre, and tops them up
-  const cur=queue[idx];if(!stay||!cur)return;
-  const lock=mode==='my'?(myFade?myFade.i:idx):(fading?fading.i:idx);
-  const keep=queue.slice(0,lock+1),up=queue.slice(lock+1),same=s=>s.g===cur.g&&s.lang===cur.lang;
-  const room=capLen?Math.max(0,capLen-lock-1):4,next=up.filter(same).slice(0,room),used=new Set(queue.map(keyOfSong));
-  const add=list=>{for(const s of shuffle(list))if(next.length<room&&!used.has(keyOfSong(s))){next.push(s);used.add(keyOfSong(s))}};
-  add(POOL.filter(same));
-  if(next.length<Math.min(2,room)){add(POOL.filter(s=>s.lang===cur.lang&&s.g!==cur.g));if(next.length)status(`Few ${cur.g} songs left: carrying on with other ${cur.lang} songs.`)}
-  if(next.length<Math.min(2,room)){const again=keep.filter(s=>same(s)&&s!==cur);for(const s of again)if(next.length<room&&!next.includes(s))next.push(s)}   // repeat the oldest ones
-  if(next.length===up.length&&next.every((s,i)=>s===up[i]))return;
-  queue=[...keep,...next];
-  if(pre&&pre.i>lock&&(!queue[pre.i]||queue[pre.i].v!==pre.v))pre=null;
-  if(mode==='my'&&!myFade)prep(idx+1);
-  renderQueue(queue,idx);
-}
 
 /* ---------- Mini player (songs from the phone keep playing while you build the next set) ---------- */
 function miniUI(){const on=route!=='play'&&queue.length>0&&idx>=0&&idx<queue.length;$('mini').hidden=!on;document.body.classList.toggle('mini-on',on)}
