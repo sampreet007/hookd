@@ -582,13 +582,13 @@ function preload(i){
   P[k].mute();P[k].setVolume(0);
   P[k].loadVideoById({videoId:queue[i].v,startSeconds:queue[i].h});
 }
-function load(i,cross){
+function load(i,cross,quick){
   const s=queue[i];
   if(!s){endSet();return}
   if(cross&&!rdy[other()])cross=false;
   const to=cross?other():act,p=P[to];
   t0Load=performance.now()||1;
-  if(cross)fading={to,from:act,i,t0:null,asked:performance.now()};   // set before playback starts
+  if(cross)fading={to,from:act,i,t0:null,asked:performance.now(),T:quick?1.5:FADE};   // a tap on Next mixes in fast   // set before playback starts
   else{idx=i;ytStart=s.h;show(act);render();watch={i,t:performance.now()}}
   if(cross&&pre&&pre.i===i&&pre.k===to&&pre.v===s.v){          // already buffered: start instantly
     pre=null;p.seekTo(s.h,true);p.setVolume(0);p.unMute();p.playVideo();
@@ -601,7 +601,7 @@ function load(i,cross){
 function show(k){$('slotA').classList.toggle('off',k!=='A');$('slotB').classList.toggle('off',k!=='B')}
 function onState(k,st){
   if(pre&&k===pre.k&&st===1&&!pre.ready){pre.ready=true;P[k].pauseVideo();return}
-  if(fading&&k===fading.to&&st===1&&!fading.t0){fading.t0=performance.now();show(k);status(`Mixed in after ${((fading.t0-fading.asked)/1000).toFixed(1)}s`)}
+  if(fading&&k===fading.to&&st===1&&!fading.t0){fading.t0=performance.now();show(k);render(fading.i);status(`Mixed in after ${((fading.t0-fading.asked)/1000).toFixed(1)}s`)}
   if(st===1){fails=0;if(k===act){if(party)party.on=true;watch=null;needTap=false;if(!playing&&!fading&&mode==='yt'){playing=true;render();status('')}}}   // it's playing, whatever we thought: carry on with the set
   if(k===act&&st===1&&!fading&&t0Load){status(`Started in ${((performance.now()-t0Load)/1000).toFixed(1)}s`);t0Load=0}
   if(mode==='yt'&&k===act&&st===0&&!fading&&playing)load(idx+1,false);
@@ -643,8 +643,8 @@ function endSet(){partyEnd();ytFadeOut();$('seek').disabled=$('setStart').disabl
 setInterval(()=>{
   if(mode!=='yt'||!playing||idx<0)return;
   if(fading){
-    if(!fading.t0){ if(performance.now()-fading.asked>8000){const i=fading.i;P[fading.to].stopVideo();fading=null;swapIn(i,'slow');renderQueue(queue,idx);if(queue[i])load(i,true)} return }
-    const k=Math.min(1,(performance.now()-fading.t0)/(FADE*1000));
+    if(!fading.t0){ if(performance.now()-fading.asked>8000)cutOver(); return }   // still not started (often an ad): switch to it anyway
+    const k=Math.min(1,(performance.now()-fading.t0)/(fading.T*1000));
     P[fading.from].setVolume(Math.round(100*(1-k)));P[fading.to].setVolume(Math.round(100*k));
     if(k>=1){P[fading.from].stopVideo();act=fading.to;idx=fading.i;ytStart=queue[idx].h;fading=null;render()}
     return;
@@ -652,8 +652,9 @@ setInterval(()=>{
   const p=P[act],s=queue[idx];
   if(watch&&p.getPlayerState){                                   // the song hasn't started yet
     const st=p.getPlayerState(),wait=performance.now()-watch.t;
-    if(wait>10000&&(st===-1||st===5||st===2)&&!needTap){partyEnd();needTap=true;playing=false;render();status('Tap ▶ to start the music. This browser didn\'t let it start by itself.');return}
-    if(wait>15000&&st!==1&&!needTap){watch=null;onErr(act,'timeout');return}
+    const x=watch.slow?30000:0;                                 // after a cut-over: give an ad time to finish
+    if(wait>10000+x&&(st===-1||st===5||st===2)&&!needTap){partyEnd();needTap=true;playing=false;render();status('Tap ▶ to start the music. This browser didn\'t let it start by itself.');return}
+    if(wait>15000+x&&st!==1&&!needTap){watch=null;onErr(act,'timeout');return}
   }
   if(!p.getCurrentTime||p.getPlayerState()!==1)return;
   const el=p.getCurrentTime()-ytStart;
@@ -673,15 +674,27 @@ $('playBtn').addEventListener('click',()=>{
   ks.forEach(k=>playing?P[k].playVideo():P[k].pauseVideo());
   render();
 });
-$('skipBtn').addEventListener('click',()=>{if(mode==='my'){if(playing&&!myFading&&idx>=0)myLoad(idx+1,true);return}if(playing&&!fading&&idx>=0)load(idx+1,true)});
+$('skipBtn').addEventListener('click',()=>{
+  if(mode==='my'){if(playing&&!myFading&&idx>=0)myLoad(idx+1,true);return}
+  if(!playing||idx<0)return;
+  if(!fading){load(idx+1,true,true);return}
+  if(!fading.t0)cutOver();                                     // the next song is still loading: switch to it now
+  else fading.t0=performance.now()-fading.T*1000;               // mid-mix: finish the mix now
+});
+function cutOver(){                                            // stop waiting for a smooth mix: the next song's player takes over
+  const i=fading.i,to=fading.to;
+  P[fading.from].stopVideo();act=to;idx=i;ytStart=queue[i].h;fading=null;pre=null;
+  P[to].unMute();P[to].setVolume(100);P[to].playVideo();show(to);render();
+  watch={i,t:performance.now(),slow:true};status('Loading the next song…');
+}
 
-function render(){
-  const s=queue[idx];if(!s)return;
+function render(i=idx){
+  const s=queue[i];if(!s)return;
   played.add(s);
   $('seek').disabled=$('setStart').disabled=false;
   const sub=`${s.a} · ${s.lang}${s.g?' · '+s.g:''}`;$('nowT').textContent=s.t;$('nowA').textContent=sub;
   $('playBtn').innerHTML=playing?IC.pause:IC.play;$('miniPlay').innerHTML=$('playBtn').innerHTML;$('miniT').textContent=s.t;$('miniA').dataset.sub=sub;if(!$('miniA').classList.contains('dropping'))$('miniA').textContent=sub;$('rec').classList.toggle('on',playing);$('playBtn').setAttribute('aria-label',playing?'Pause':'Play');
-  renderQueue(queue,idx);
+  renderQueue(queue,i);
   if(typeof mediaMeta==='function')mediaMeta(s);
 }
 function renderQueue(q,cur){
