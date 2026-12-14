@@ -138,30 +138,19 @@ body.mini-on .screen{padding-bottom:84px}
 .gl h3{font-size:30px;margin-bottom:4px}
 .gl p{margin:0 0 10px;font-size:14px;color:var(--mute)}
 .gl .picks{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
-/* language and genre screens: big poster title, outlined cards, floating Next */
-#scr-lang .col,#scr-genre .col{max-width:1180px}
-#scr-lang h2,#scr-genre h2{font-size:clamp(44px,10.5vw,128px);font-stretch:62%;text-transform:uppercase;letter-spacing:.01em;line-height:.95}
-#scr-lang .sub,#scr-genre .sub{font-size:clamp(16px,2vw,22px);margin:16px 0 clamp(24px,4vw,44px)}
-#scr-lang .picks,#scr-genre .picks{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.8vw,22px)}
-#scr-lang .pick,#scr-genre .pick{gap:clamp(4px,1vw,12px);min-height:clamp(96px,14vw,176px);justify-content:center;padding:clamp(16px,2.6vw,32px);border:3px solid #333;border-radius:clamp(18px,2vw,24px);background:#060606}
-#scr-lang .pick:hover,#scr-genre .pick:hover{border-color:var(--green)}
-#scr-lang .pick b,#scr-genre .pick b{font-size:clamp(28px,5vw,64px);font-stretch:62%;text-transform:uppercase;line-height:.95;overflow-wrap:anywhere}
-#scr-lang .pick small,#scr-genre .pick small{font-size:clamp(14px,1.8vw,22px)}
-#scr-lang .pick[aria-pressed=true],#scr-genre .pick[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--gink)}
-#scr-lang .pick[aria-pressed=true] small,#scr-genre .pick[aria-pressed=true] small{color:#0B4A28}
-#scr-genre .pick.find small{color:var(--green)}
-#scr-genre .pick.find[aria-pressed=true] small{color:#0B4A28}
-#scr-lang .act,#scr-genre .act{display:flex;justify-content:flex-end;background:none;pointer-events:none}
-#scr-lang .go,#scr-genre .go{width:auto;pointer-events:auto;min-height:clamp(64px,8vw,120px);padding:0 clamp(32px,5vw,72px);border-radius:clamp(18px,2vw,26px);font:900 clamp(30px,4.4vw,56px)/1 Anybody,sans-serif;font-stretch:62%;text-transform:uppercase;box-shadow:0 18px 40px -12px #000}
-#scr-genre .go:disabled{font-size:clamp(18px,2.4vw,28px)}
-/* genre screen: grey language label, four cards a row */
-#scr-genre .gl{margin:0 0 clamp(24px,4vw,44px)}
-#scr-genre .gl h3{font-size:clamp(26px,3.4vw,40px);font-stretch:62%;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
-#scr-genre .gl p{font-size:clamp(14px,1.6vw,18px);margin:0 0 clamp(10px,1.6vw,18px)}
-#scr-genre .gl .picks{grid-template-columns:repeat(4,minmax(0,1fr))}
-#scr-genre .pick{min-height:clamp(96px,13vw,176px)}
-#scr-genre .pick b{font-size:clamp(24px,4.2vw,56px)}
-@media (max-width:700px){#scr-genre .gl .picks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* language screen: big poster title, two-column cards, floating Next */
+#scr-lang .col{max-width:1180px}
+#scr-lang h2{font-size:clamp(44px,10.5vw,128px);font-stretch:62%;text-transform:uppercase;letter-spacing:.01em;line-height:.95}
+#scr-lang .sub{font-size:clamp(16px,2vw,22px);margin:16px 0 clamp(24px,4vw,44px)}
+#scr-lang .picks{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.8vw,22px)}
+#scr-lang .pick{gap:clamp(4px,1vw,12px);min-height:clamp(96px,14vw,176px);justify-content:center;padding:clamp(16px,2.6vw,32px);border:3px solid #333;border-radius:clamp(18px,2vw,24px);background:#060606}
+#scr-lang .pick:hover{border-color:var(--green)}
+#scr-lang .pick b{font-size:clamp(28px,5vw,64px);font-stretch:62%;text-transform:uppercase;line-height:.95;overflow-wrap:anywhere}
+#scr-lang .pick small{font-size:clamp(14px,1.8vw,22px)}
+#scr-lang .pick[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--gink)}
+#scr-lang .pick[aria-pressed=true] small{color:#0B4A28}
+#scr-lang .act{display:flex;justify-content:flex-end;background:none;pointer-events:none}
+#scr-lang .go{width:auto;pointer-events:auto;min-height:clamp(64px,8vw,120px);padding:0 clamp(32px,5vw,72px);border-radius:clamp(18px,2vw,26px);font:900 clamp(30px,4.4vw,56px)/1 Anybody,sans-serif;font-stretch:62%;text-transform:uppercase;box-shadow:0 18px 40px -12px #000}
 .gl .pick{min-height:64px;padding:12px 14px}
 .gl .pick b{font-size:21px}
 
@@ -316,11 +305,11 @@ body.mini-on .credit{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 
 <!-- 3. Genre for each language -->
 <section class="screen" id="scr-genre" aria-labelledby="h-genre"><div class="col">
-  <h2 id="h-genre" tabindex="-1">What kind?</h2>
-  <p class="sub" id="genreSub">Optional. Skip a language to take anything in it.</p>
+  <h2 id="h-genre" tabindex="-1">Pick the vibe</h2>
+  <p class="sub" id="genreSub">Choose genres for each language.</p>
   <div id="genreBox"></div>
   <p class="msg" id="genreMsg" aria-live="polite"></p>
-  <div class="act"><button type="button" class="btn go" id="genreGo">Next →</button></div>
+  <div class="act"><button type="button" class="btn go" id="genreGo">Continue</button></div>
 </div></section>
 
 <!-- 4. Approve the set -->
@@ -1274,7 +1263,7 @@ $('langGo').addEventListener('click',()=>{LS.set('hookd_langs',JSON.stringify([.
 /* ---------- Genre screen ---------- */
 const langOrder=()=>SRC==='yt'?YT_LANGS.filter(l=>selLangs.has(l)):[...selLangs].sort((a,b)=>POOL.filter(s=>s.lang===b).length-POOL.filter(s=>s.lang===a).length);
 function renderGenre(){
-  $('genreSub').textContent=SRC==='yt'?'Optional. Skip a language to play its Party songs. HOOKD finds matching songs on YouTube, most popular first.':'Optional. Skip a language to take anything in it.';
+  $('genreSub').textContent=SRC==='yt'?'Choose genres for each language, and HOOKD finds matching songs on YouTube, most popular first.':'Choose genres for each language. Leave a language with nothing picked to use all of its songs.';
   if(SRC==='yt'){
     $('genreBox').innerHTML=langOrder().map(l=>{const sel=selGen[l]||new Set();
       return `<div class="gl" data-l="${esc(l)}"><h3>${esc(l)}</h3><p>${sel.size?`${sel.size} genre${sel.size>1?'s':''} picked`:'Nothing picked: HOOKD uses Party'}</p><div class="picks">`+
@@ -1308,7 +1297,7 @@ $('genreGo').addEventListener('click',async()=>{
     catch(e){fails.push(e.message);if(/quota|limit|key|referr|API/i.test(e.why||e.message))break}
   }
   for(const p of pairs){const c=ytCached(p.l,p.g);if(c)addFound(POOL,c)}
-  $('genreGo').disabled=false;$('genreGo').textContent='Next →';
+  $('genreGo').disabled=false;$('genreGo').textContent='Continue';
   if(!matches().length){$('genreMsg').textContent=fails.length?fails[0]:'YouTube found no songs for these picks. Try another genre.';$('genreMsg').classList.add('err');renderGenre();return}
   $('genreMsg').classList.remove('err');
   SET=[];go('set');
