@@ -11,7 +11,7 @@ if(!KEY){console.error('YT_SERVER_KEY is not set. Add it under Settings → Secr
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const m=/SHARED-DETECT-START[^\n]*\n([\s\S]*?)\/\* ==== SHARED-DETECT-END/.exec(html);
 if(!m)throw new Error('Shared song rules not found in index.html');
-const R=new Function(m[1]+'\nreturn {YT_LANGS,ytGenres,ytWords,pickSong,tidySong,shortTitle,ACODE,ARTISTS,artistWords,guessLang,learnGenre};')();
+const R=new Function(m[1]+'\nreturn {YT_LANGS,ytGenres,ytWords,pickSong,tidySong,shortTitle,ACODE,ARTISTS,artistWords,guessLang,learnGenre,langGenre};')();
 
 let units=0;                                                      // YouTube quota used tonight: a search costs 100, anything else 1 (10,000 a day)
 async function yt(path,params){
@@ -26,6 +26,7 @@ const ARTISTS_ONLY=process.env.ARTISTS_ONLY==='true';            // a manual run
 const LABELS_ONLY=process.env.LABELS_ONLY==='true';              // a manual run that only reads label channels (cheap), keeping the searched songs
 const TITLES_ONLY=process.env.TITLES_ONLY==='true';              // a manual run that only fetches full titles for songs saved without one (no quota used)
 const GENRES_ONLY=process.env.GENRES_ONLY==='true';              // a manual run that only works out every saved song's genre again (1 quota unit per 50 songs)
+const FEW_SONGS=+process.env.FEW_SONGS||0;                       // a manual run that only searches genres with fewer songs than this (e.g. new genres), no artists or labels
 const ARTIST_BUDGET=+process.env.ARTIST_BUDGET||35;              // artist searches a night (100 quota units each); the rest wait for the next nights
 const UNIT_BUDGET=+process.env.UNIT_BUDGET||9800;               // stop reading label channels before this much quota is used
 const MIN_VIEWS=+process.env.MIN_VIEWS||500000;                  // label uploads below this many views are left out
@@ -71,6 +72,7 @@ if(TITLES_ONLY){                                                 // full titles 
 if(ARTISTS_ONLY||LABELS_ONLY||GENRES_ONLY)Object.assign(out.songs,old.songs);
 else for(const l of R.YT_LANGS)for(const g of R.ytGenres(l)){
   const k=l+'|'+g;
+  if(FEW_SONGS&&(old.songs[k]||[]).length>=FEW_SONGS){out.songs[k]=old.songs[k];continue}
   if(stop){out.songs[k]=old.songs[k]||[];continue}            // keep yesterday's songs if YouTube's limit ran out
   try{
     const songs=await search(R.ytWords(l,g),l,g);
@@ -83,7 +85,7 @@ else for(const l of R.YT_LANGS)for(const g of R.ytGenres(l)){
 }
 // artists for the artist screen: ones never searched first, then the longest ago, a few dozen a night
 const artAt=old.artistsAt||{};out.artistsAt={...artAt};
-const todo=R.YT_LANGS.flatMap(l=>R.ARTISTS[l].map((a,i)=>({l,name:a.split('|')[0],a,i}))).sort((x,y)=>(artAt[x.l+'|'+x.name]||0)-(artAt[y.l+'|'+y.name]||0)||x.i-y.i).slice(0,LABELS_ONLY||GENRES_ONLY?0:ARTIST_BUDGET);
+const todo=R.YT_LANGS.flatMap(l=>R.ARTISTS[l].map((a,i)=>({l,name:a.split('|')[0],a,i}))).sort((x,y)=>(artAt[x.l+'|'+x.name]||0)-(artAt[y.l+'|'+y.name]||0)||x.i-y.i).slice(0,LABELS_ONLY||GENRES_ONLY||FEW_SONGS?0:ARTIST_BUDGET);
 for(const k in old.artists||{})out.artists[k]=old.artists[k];
 for(const x of todo){
   if(stop)break;
@@ -114,7 +116,7 @@ async function labelPage(h,l,tok){
   for(const x of v.items||[]){
     if((+((x.statistics||{}).viewCount)||0)<MIN_VIEWS)continue;
     const sn=x.snippet||{},gl=R.guessLang({title:sn.title,channel:sn.channelTitle,desc:(sn.description||'').slice(0,400),audio:sn.defaultAudioLanguage||sn.defaultLanguage,tags:sn.tags});
-    const sl=R.YT_LANGS.includes(gl)&&gl!=='English'?gl:l,lg=R.learnGenre({title:sn.title,tags:sn.tags,desc:sn.description});
+    const sl=R.YT_LANGS.includes(gl)&&gl!=='English'?gl:l,lg=R.learnGenre({title:sn.title,tags:sn.tags,desc:sn.description},sl);
     if(!R.ytGenres(sl).includes(lg)){unsorted++;continue}          // no known genre from the title, tags or description: left out rather than guessed
     const s=song(x,sl,lg);
     if(!s)continue;
@@ -122,7 +124,7 @@ async function labelPage(h,l,tok){
   }
   return r.nextPageToken||'';
 }
-if(!ARTISTS_ONLY&&!GENRES_ONLY&&!stop){
+if(!ARTISTS_ONLY&&!GENRES_ONLY&&!FEW_SONGS&&!stop){
   const reserve=Math.ceil(Object.values(out.songs).concat(Object.values(out.artists)).reduce((a,x)=>a+x.length,0)/50)+50;   // keep enough for the check below
   const srcs=R.YT_LANGS.flatMap(l=>(LABELS[l]||[]).map(h=>({h,l}))),before=units;
   for(let round=0;!stop;round++){
@@ -157,7 +159,7 @@ if(!stop&&!ARTISTS_ONLY){
   try{
     for(let i=0;i<check.length;i+=50){
       const ids=check.slice(i,i+50),r=await yt('videos',{part:'snippet,status,statistics',id:ids.join(','),maxResults:50}),ok=new Set();
-      for(const x of r.items||[])if(x.status.embeddable!==false&&x.status.privacyStatus!=='private'){ok.add(x.id);views.set(x.id,+((x.statistics||{}).viewCount)||0);if(x.snippet&&x.snippet.title)titles.set(x.id,x.snippet.title);if(x.snippet)genres.set(x.id,R.learnGenre({title:x.snippet.title,tags:x.snippet.tags,desc:x.snippet.description}))}
+      for(const x of r.items||[])if(x.status.embeddable!==false&&x.status.privacyStatus!=='private'){ok.add(x.id);views.set(x.id,+((x.statistics||{}).viewCount)||0);if(x.snippet&&x.snippet.title)titles.set(x.id,x.snippet.title);if(x.snippet)genres.set(x.id,{title:x.snippet.title,tags:x.snippet.tags,desc:x.snippet.description})}
       for(const v of ids)if(!ok.has(v))gone.add(v);
     }
     for(const o of [out.songs,out.artists])for(const k in o)o[k]=o[k].filter(x=>!gone.has(x.v)).map(x=>views.has(x.v)?{...withTitle(x,titles.get(x.v),k.split('|')[0]),n:views.get(x.v)}:x);
@@ -165,7 +167,7 @@ if(!stop&&!ARTISTS_ONLY){
     // each song goes to its own genre's list. If its genre can't be told any more (title or tags edited, rules changed), it stays where it was;
     // only a manual genres_only run leaves such songs out
     const sorted={};let moved=0,unknown=0;
-    const genreOf=(x,l)=>{const g=genres.has(x.v)?genres.get(x.v):x.g;return R.ytGenres(l).includes(g)||GENRES_ONLY?g:x.g};
+    const genreOf=(x,l)=>{const was=R.langGenre(l,x.g)||x.g,g=genres.has(x.v)?R.learnGenre(genres.get(x.v),l):was;return R.ytGenres(l).includes(g)||GENRES_ONLY?g:was};   // an old genre that was merged into another goes there
     for(const l of R.YT_LANGS)for(const g of R.ytGenres(l))sorted[l+'|'+g]=[];
     for(const k in out.songs){const l=k.split('|')[0];for(const x of out.songs[k]){
       const g=genreOf(x,l);
@@ -183,8 +185,9 @@ const lost={songs:0,artists:0};
 for(const o of ['songs','artists'])for(const k in old[o]||{}){
   const have=new Set((o==='songs'?Object.values(out.songs).flat():out.artists[k]||[]).map(x=>x.v)),l=k.split('|')[0];   // a song may sit in another genre now; an artist list keeps its own
   for(const x of old[o][k]){
-    if(have.has(x.v)||gone.has(x.v)||GENRES_ONLY||!R.ytGenres(l).includes(x.g))continue;
-    const to=o==='songs'?l+'|'+x.g:k;(out[o][to]||(out[o][to]=[])).push(x);have.add(x.v);lost[o]++;
+    const g=R.langGenre(l,x.g);
+    if(have.has(x.v)||gone.has(x.v)||GENRES_ONLY||!g)continue;
+    const to=o==='songs'?l+'|'+g:k;(out[o][to]||(out[o][to]=[])).push(g===x.g?x:{...x,g});have.add(x.v);lost[o]++;
   }
 }
 if(lost.songs||lost.artists)log.push(`put back ${lost.songs} earlier songs and ${lost.artists} artist songs`);

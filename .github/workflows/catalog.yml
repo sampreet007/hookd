@@ -20,6 +20,10 @@ on:
         description: Only work out every saved song's genre again; songs with no known genre are left out (uses little quota)
         type: boolean
         default: false
+      few_songs:
+        description: Only search genres with fewer songs than this (0 = off; no artists or label channels)
+        type: string
+        default: '0'
 permissions:
   contents: write
 concurrency: catalog
@@ -40,6 +44,7 @@ jobs:
           LABELS_ONLY: ${{ inputs.labels_only }}
           TITLES_ONLY: ${{ inputs.titles_only }}
           GENRES_ONLY: ${{ inputs.genres_only }}
+          FEW_SONGS: ${{ inputs.few_songs }}
       - name: Save the catalogue
         run: |
           git config user.name "hookd-catalog"
