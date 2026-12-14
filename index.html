@@ -1195,49 +1195,75 @@ const ARTISTS={
 const artName=a=>a.split('|')[0];
 function artistWords(l,a){return `"${artName(a)}" ${l==='English'?'':l+' '}song -jukebox -nonstop -"non stop" -"back to back"`}
 const INDIC=/[\u0900-\u0DFF]/;
-/* the song's own name from a YouTube title: drops movie/album, singers, labels, "Official Video", "Lyrical", tags and years */
-const JUNK=/\b(?:(?:official|full|hd|4k|8k|new|latest|exclusive|original|superhit|super hit|hit|blockbuster|trending|viral|romantic|sad|party|item|dance|title|video|audio|lyric(?:al)?|lyrics?|music|movie|film|songs?|track|version|edited|remastered|making|with|of|from|the|ft|feat|featuring|&|and|kannada|hindi|tamil|telugu|malayalam|punjabi|english|bollywood|tollywood|kollywood|sandalwood|mollywood|haryanvi|bhojpuri|marathi|devotional|bhajan|20\d\d|19\d\d)\b[\s.:,-]*)+$/i;
-const TAIL=/\s*[-–—:|,.]*\s*\b(?:(?:official\s+)?(?:full\s+)?(?:hd\s+|4k\s+|8k\s+|8k\/4k\s+)?(?:music\s+video|lyric(?:al)?\s+video|lyric(?:al)?|lyrics?|video\s+song|audio\s+song|full\s+song|full\s+video|full\s+audio|official\s+(?:music\s+)?video|official\s+audio|official\s+song|video|audio|song|with\s+lyrics|title\s+track\s+video|title\s+song)(?:\s+(?:with\s+)?(?:lyrics?|hd|4k|in\s+\w+))*)\s*$/i;
-function shortTitle(raw){
-  let t=String(raw||'').normalize('NFKC').replace(/[\u{1F000}-\u{1FAFF}☀-➿️‍]/gu,' ').replace(/#\S+/g,' ').replace(/\s+/g,' ').trim();
-  const q=/^(?:[^"“”]{0,40}[:|-]\s*)?["“]([^"“”]{2,50})["”]/.exec(t);if(q)return tidyCase(q[1]);   // "Song" … : the quoted part is the song
-  let parts=t.split(/\s*[|｜]\s*|\s+\/\/\s+/).map(p=>p.trim()).filter(Boolean);
-  parts=parts.map(p=>p.replace(/[([{][^)\]}]*[)\]}]/g,m=>KEEPV.test(m)&&m.length<30?m:' ').replace(/\s+/g,' ').trim());
-  let x=parts.find(p=>stripJunk(p))||parts[0]||t;
-  x=x.replace(/^(?:(?:official|full|hd|4k|lyrical|lyric|video|audio|song|music|title)\s*)+[:-]\s*/i,'');   // "Full Video: Song"
-  x=pickSide(x);
-  x=stripJunk(x)||x;
-  return tidyCase(x.replace(/\s+/g,' ').trim()||String(raw)).slice(0,60);
+/* just the song's name from a YouTube title: drops the movie or album, singers, label, "Official Video", "Lyrical", tags and years */
+const MARK=/\b(?:video\s+song|audio\s+song|full\s+song|full\s+video|full\s+audio|lyric(?:al)?s?|lyric\s+video|music\s+video|official\s+(?:music\s+)?video|official\s+audio|video|audio|song|with\s+lyrics|title\s+track)\b/i;
+const TAIL=/\s*[-–—:,.]*\s*\b(?:(?:official|full|hd|4k|8k|8k\/4k|new|latest|superhit|super\s+hit|hit|exclusive|folk|boliyan|shabad|gurbani|ghazal|qawwali|bhajan|lofi|lo-fi|slowed|slow|reverb|remix|mashup|mix|dj|bass|deep|chill|female|male|cover|visuali[sz]er|mv|trending|viral|theme|anthem|\d0'?s|\d+fps|title|video|audio|lyric(?:al)?|lyrics|music|songs?|track|version|edited|remastered|with|in|ft|feat|kannada|hindi|tamil|telugu|malayalam|punjabi|english|bollywood|tollywood|kollywood|sandalwood|mollywood|devotional|(?:19|20)\d\d)\b\.?\s*)+$/i;
+const JUNKONLY=/^(?:(?:official|full|hd|4k|8k|8k\/4k|new|latest|superhit|super|hit|exclusive|title|video|audio|lyric(?:al)?|lyrics?|music|movie|film|songs?|track|version|edited|remastered|with|from|the|in|kannada|hindi|tamil|telugu|malayalam|punjabi|english|bollywood|tollywood|kollywood|sandalwood|mollywood|haryanvi|bhojpuri|devotional|folk|boliyan|shabad|gurbani|lofi|lo-fi|slowed|slow|reverb|remix|mashup|mix|dj|bass|deep|chill|female|male|cover|visuali[sz]er|mv|theme|anthem|subtitles?|year|of|biggest|christian|old|classic|evergreen|\d0'?s|\d+fps|haryanvi|kashmiri|sad|romantic|love|party|dance|melody|hits?|trending|viral|single|(?:19|20)\d\d|\d+k)\b[\s.:,/-]*)+$/i;
+const CUT=/\s+(?:(?:kannada|hindi|tamil|telugu|malayalam|punjabi|english|official|full|hd|4k|8k|new|title)\s+)*(?:video\s+song|lyrical\s+(?:video\s+)?song|lyric(?:al)?\s+video|full\s+video|full\s+song|lyrical|video|song\s+making|making\s+video|audio\s+song|music\s+video|song\s+(?:live\s+)?(?:performance|announcement|making|teaser|promo))\b(?=\s*\S).*$/i;
+const PTR=/\b(?:video|lyric(?:al)?s?|audio|full\s+song)\b/i;
+const PEOPLE=/\s[xX×&]\s|,|\b(?:feat|ft|featuring|prod)\b\.?/;
+let ARTN=null;
+const SINGERS=['Harbhajan Mann','Harbhajan Maan','Surjit Bindrakhia','Surjit Bindrakhiya','Sippy Gill','Miss Pooja','Hans Raj Hans','Ravinder Grewal','Amar Arshi','Kuldeep Manak','Gurdas Maan','Babbu Maan','Satinder Sartaaj','Atif Aslam','Darshan Raval','Jubin Nautiyal','Armaan Malik','Neha Kakkar','Stebin Ben','Asees Kaur','Mohit Chauhan','Rahat Fateh Ali Khan','Nusrat Fateh Ali Khan','Kailash Kher','Papon','Raftaar','Divine','Emiway Bantai','King','Mika Singh','Bohemia'];   // extra singers, only to spot their names in titles
+const artNames=()=>ARTN||(ARTN=new Set([...Object.values(ARTISTS).flat(),...SINGERS].flatMap(a=>a.split('|')).map(k=>k.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim())));
+const words=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().split(' ');
+function isArtist(s){                                         // 2 = starts with a known singer's name, 1 = looks like names ("A x B", "A, B", "ft."), 0 = no
+  const w=words(s),A=artNames();
+  for(let i=1;i<=Math.min(5,w.length);i++)if(A.has(w.slice(0,i).join(' '))&&s.length<w.slice(0,i).join(' ').length+12)return 2;
+  return PEOPLE.test(s)?1:0;
 }
-const KEEPV=/\b(remix|reprise|unplugged|lofi|lo-fi|slowed|mashup|female|male|sad|version)\b/i;
+function endArtist(x){const w=words(x),A=artNames();for(let i=Math.min(4,w.length-2);i>=1;i--){const k=w.slice(-i).join(' ');if(A.has(k))return k}return ''}
 function stripJunk(p){
-  let x=p.replace(/\s+(?:by|ft\.?|feat\.?|featuring|sung by|singer|starring|music by)\s.*$/i,'')   // "… by Singer", "ft. X"
-    .replace(/\s+(?:from|in)\s+(?:the\s+)?(?:movie|film|album)\b.*$/i,'');
-  for(let i=0;i<4;i++){const y=x.replace(TAIL,'').replace(/\s+(?:kannada|hindi|tamil|telugu|malayalam|punjabi|bollywood|new|latest)\s+(?:movie|film|songs?|video|punjabi songs?)(?:\s+(?:19|20)\d\d)?.*$/i,'').replace(/\s*[-–—:,.]+\s*$/,'').trim();if(y===x)break;x=y}
-  x=x.replace(/^[-–—:,.\s]+/,'').trim();
-  return JUNK.test(x)&&x.replace(JUNK,'').trim()===''?'':x;
+  let x=p.replace(/\s+(?:by|ft\.?|feat\.?|featuring|sung\s+by|singer|starring|music\s+by)\s.*$/i,'').replace(/\s+(?:from|in)\s+(?:the\s+)?(?:movie|film|album)\b.*$/i,'');
+  for(let i=0;i<5;i++){const y=x.replace(TAIL,'').replace(/\s+(?:kannada|hindi|tamil|telugu|malayalam|punjabi|bollywood|new|latest|hit)\s+(?:movie|film|songs?|video|punjabi\s+songs?|dj).*$/i,'').replace(/\s*[-–—:,.]+\s*$/,'').trim();if(y===x)break;x=y}
+  x=x.replace(/^[-–—:,.\s]+/,'').replace(/^(?:(?:official|original|lyrical|lyric|full|latest|new|hd|4k|8k|biggest|video|audio|music)\b[\s:.-]*)+(?=\S)/i,'').trim();
+  return JUNKONLY.test(x)?'':x;
 }
-const PEOPLE=/(?:\s[xX×&]\s|,|\b(?:feat|ft|featuring|prod)\b\.?)/;
-function isArtist(s){const n=' '+s.toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim()+' ';return PEOPLE.test(s)||Object.values(ARTISTS).flat().some(a=>a.split('|').some(k=>n.includes(' '+k.toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim()+' ')))}
-function pickSide(x){                                         // "A - B" or "A: B": which side is the song
-  const m=/^(.+?)\s+[-–—]\s+(.+)$/.exec(x)||/^([^:]{2,}?)\s*:\s+(.+)$/.exec(x);
-  if(!m)return x;
-  let [,a,b]=m;const ja=stripJunk(a),jb=stripJunk(b);
-  if(!jb)return ja||a;if(!ja)return jb;
-  const ta=TAIL.test(a),tb=TAIL.test(b);                      // "Movie - Song Lyric": the side that said video/lyric/song is the song
-  if(tb&&!ta)return jb;if(ta&&!tb)return ja;
-  const aa=isArtist(ja),ab=isArtist(jb);
-  if(aa&&!ab)return jb;if(ab&&!aa)return ja;
-  return ja;
+function shortTitle(raw,lang){
+  let t=String(raw||'').normalize('NFKC').replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B50\u2B55\uFE0F\u20E3\p{Cf}★☆✨♥]/gu,' ')
+    .replace(/(?:\s*#\S+)+\s*$/,'').replace(/[_•·©®™]+|\s\+(?=\s)/g,' ').replace(/\bslow(?:ed)?\s*(?:\+|&|and)\s*reverb\b/gi,'slowed reverb').replace(/#(\w+)/g,(m,w)=>w.replace(/([a-z])([A-Z])/g,'$1 $2')).replace(/\s+/g,' ').trim();
+  if(!t)t=String(raw||'').replace(/#/g,'').trim();
+  const q=/^(?:[^"“”|]{0,40}[:-]\s*)?["“]([^"“”]{2,50})["”]/.exec(t);if(q&&stripJunk(q[1]))return shortTitle(q[1],lang);   // "Song" …: the quoted part is the song
+  t=t.replace(/^(?:(?:official|full|hd|4k|lyrical|lyric|video|audio|song|music|title|new)\s*)+[:]\s*/i,'').replace(/[([][^)\]]*\|[^)\]]*[)\]]/g,' ');   // "Full Video: Song"
+  const segs=t.split(/\s*[|｜~►▶»]\s*|\s+\/\/\s+|\s+l\s+|(?<=\b(?:video|song|lyrical|lyric|audio))\s+I\s+/i).map(p=>p.trim()).filter(Boolean).map(p=>{
+    const cut=/^(.{2,}?)\s*[([](?:[^)\]]*\b(?:song|video|audio|lyric(?:al)?)\b[^)\]]*)[)\]]\s*\S.*$/i.exec(p);   // "Song (Full Video) Movie"
+    const mark=TAIL.test(p.replace(/\s*[([{][^)\]}]*[)\]}]/g,' ').trim())&&MARK.test(p)||/[([][^)\]]*\b(?:song|video|audio|lyric)/i.test(p)||CUT.test(p),br=/[)\]]\s*$/.test(p)&&p.slice(p.search(/\s[-–—]\s/)+1).search(/[([]/)>0;if(cut)p=cut[1];
+    p=p.replace(/\s*[([{][^)\]}]*[)\]}]/g,' ').replace(/\s+/g,' ').trim();
+    const mid=CUT.exec(p);if(mid&&stripJunk(p.slice(0,mid.index)).length>1)p=p.slice(0,mid.index);   // "Song Video Song Movie": the movie after it goes
+    const not=/^(?:title\s+)?(?:video\s+song|lyric(?:al)?|full\s+video|video|song\s+making)\b/i.test(p)||/\b(?:movie|film|album)\b(?!\s+version)|\bsongs\b|\bcollection\b/i.test(p);   // "Video Song …", "Movie Songs": not the song's name
+    return {p,mark,br,clean:not?'':stripJunk(p)};
+  }).filter(s=>s.clean||s.mark);
+  if(!segs.length)return tidyCase(t).slice(0,60);
+  let s=segs.find((s,i)=>s.mark&&(s.clean||i&&i<3&&PTR.test(s.p)))||segs[0];   // a "Video Song" part on its own names the part before it
+  if(!s.clean){const i=segs.indexOf(s);s=segs.slice(0,i).reverse().find(x=>x.clean)||segs.find(x=>x.clean)||s}
+  let x=pickPart(s.p,lang,s.br);
+  x=x.replace(/\s+/g,' ').trim();
+  const end=endArtist(x);   // "Song Babbu Maan": the singer's name after the song
+  if(end)x=x.replace(new RegExp('[\\s.,-]*'+end.split(' ').join('[^a-z0-9]+')+'[^a-z0-9]*$','i'),'').trim()||x;
+  return tidyCase(x||t).slice(0,60)||String(raw);
+}
+function pickPart(x,lang,br){                                         // "Movie - Song Lyric", "Song - Singer", "Artist: Song": which part is the song
+  const sq=/^[^:"]*\d\s*:\s+(.{2,})$/.exec(x);if(sq)return pickPart(sq[1],lang);   // "Baaghi 3: Song": the movie has a number
+  const parts=x.split(/\s+[-–—]\s+|\s*[-–—]\s+(?=\S)|(?<=\S)\s+[-–—]\s*|(?<=^[^:]{2,40}):\s+/).map(p=>p.trim()).filter(Boolean)
+    .map(p=>({p,mark:MARK.test(p),clean:stripJunk(p)}));
+  if(parts.length<2)return stripJunk(x)||x;
+
+  const real=parts.filter(p=>p.clean),junkTail=parts.some(p=>!p.clean);
+  if(!real.length)return stripJunk(x)||x;
+  if(real.length===1)return real[0].clean;
+  const marked=real.filter(p=>p.mark&&TAIL.test(p.p));
+  if(!junkTail&&marked.length===1&&!isArtist(marked[0].clean))return marked[0].clean;
+  const sc=real.map(p=>isArtist(p.clean)),lo=Math.min(...sc);
+  if((lang==='English'||br)&&real.length===2&&sc[1]===lo)return real[1].clean;   // "Artist - Song (Official Video)", and English titles
+  return real[sc.indexOf(lo)].clean;
 }
 function tidyCase(s){
   s=s.replace(/^[\s'"“”‘’\-–—:,.]+|[\s'"“”‘’\-–—:,.]+$/g,'');
-  return /[a-z]/.test(s)||!/[A-Z]{3}/.test(s)?s:s.toLowerCase().replace(/(^|[\s(\-'])([a-z])/g,(m,p,c)=>p+c.toUpperCase());
+  return /[a-z]/.test(s)&&/[A-Z]/.test(s)||!/[a-zA-Z]{3}/.test(s)?s:s.toLowerCase().replace(/(^|[\s(\-])([a-z])/g,(m,p,c)=>p+c.toUpperCase());
 }
 function tidySong(x,l,g){                                       // title-only check, also run on saved catalogues: drops non-songs, fixes devotional tags
   const f=x.f||x.t;                                            // f = the full YouTube title (kept for matching singers), t = just the song name shown
   if(COMPILATION.test(f)||NOT_SONG.test(f))return null;
-  x={...x,t:shortTitle(x.f?f:cleanTitle(f))};
+  x={...x,t:x.f?x.t:shortTitle(cleanTitle(f),l)};             // the nightly job already worked out t when it saved f
   if(l==='English'){const gl=guessLang({title:f,channel:x.a});if(INDIC.test(f)||gl!=='English'&&gl!=='Other')return null}
   return guessGenre(f)==='Devotional'&&g!=='Devotional'?{...x,g:'Devotional'}:x;
 }
@@ -1248,7 +1274,8 @@ function pickSong(v,want){                                     // one YouTube vi
   if(want.lang!=='English'&&lang!==want.lang&&lang!=='Other'&&lang!=='English')return null;   // a song in another language
   if(want.lang==='English'&&(lang!=='English'&&lang!=='Other'||INDIC.test(raw)))return null;
   const g=guessGenre([raw,(sn.tags||[]).join(' ')].join(' '));
-  return {v:v.id,t:shortTitle(raw),...(shortTitle(raw)!==raw?{f:raw}:{}),a:sn.channelTitle.replace(/ - Topic$/,''),d,l:want.lang,g:g==='Other'||g==='Devotional'&&want.g!=='Devotional'?want.g:g};
+  const t=shortTitle(raw,want.lang);
+  return {v:v.id,t,...(t!==raw?{f:raw}:{}),a:sn.channelTitle.replace(/ - Topic$/,''),d,l:want.lang,g:g==='Other'||g==='Devotional'&&want.g!=='Devotional'?want.g:g};
 }
 /* ==== SHARED-DETECT-END ==== */
 

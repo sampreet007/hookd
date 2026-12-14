@@ -53,7 +53,7 @@ function song(x,l,g){                                            // one YouTube 
   return t&&{v:t.v,t:t.t,...(t.f?{f:t.f}:{}),a:t.a,d:t.d,g:t.g,n:+((x.statistics||{}).viewCount)||0};
 }
 const fresh=new Set();                                          // videos YouTube returned tonight (known alive)
-function withTitle(x,raw){if(!raw)return x;const t=R.shortTitle(raw),{f,...y}=x;return {...y,t,...(t!==raw?{f:raw}:{})}}
+function withTitle(x,raw,l){if(!raw)return x;const t=R.shortTitle(raw,l),{f,...y}=x;return {...y,t,...(t!==raw?{f:raw}:{})}}
 function grow(now,before){                                     // tonight's songs first, then every earlier one not found again, each video once
   for(const x of now)fresh.add(x.v);
   const seen=new Set();return [...now,...(before||[])].filter(x=>!seen.has(x.v)&&seen.add(x.v));
@@ -62,7 +62,7 @@ if(TITLES_ONLY){                                                 // full titles 
   const all=[...Object.values(old.songs||{}),...Object.values(old.artists||{})].flat(),need=[...new Set(all.filter(x=>!x.f).map(x=>x.v))],full=new Map();let i=0;
   await Promise.all(Array.from({length:8},async()=>{while(i<need.length){const v=need[i++];
     try{const r=await fetch(OEMBED+'?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+v));if(r.ok){const j=await r.json();if(j.title)full.set(v,j.title)}}catch(e){}}}));
-  const fix=(x,l)=>{const raw=full.get(x.v)||x.f;if(!raw)return x;const t=R.shortTitle(raw);const{f,...y}=x;return {...y,t,...(t!==raw?{f:raw}:{})}};
+  const fix=(x,l)=>{const raw=full.get(x.v)||x.f;if(!raw)return x;const t=R.shortTitle(raw,l);const{f,...y}=x;return {...y,t,...(t!==raw?{f:raw}:{})}};
   for(const o of ['songs','artists'])for(const k in old[o]||{})old[o][k]=old[o][k].map(x=>fix(x,k.split('|')[0]));
   old.at=new Date().toISOString();
   console.log(`full titles: ${full.size} of ${need.length} songs`);
@@ -158,7 +158,7 @@ if(!stop&&!ARTISTS_ONLY){
       for(const x of r.items||[])if(x.status.embeddable!==false&&x.status.privacyStatus!=='private'){ok.add(x.id);views.set(x.id,+((x.statistics||{}).viewCount)||0);if(x.snippet&&x.snippet.title)titles.set(x.id,x.snippet.title)}
       for(const v of ids)if(!ok.has(v))gone.add(v);
     }
-    for(const o of [out.songs,out.artists])for(const k in o)o[k]=o[k].filter(x=>!gone.has(x.v)).map(x=>views.has(x.v)?{...withTitle(x,titles.get(x.v)),n:views.get(x.v)}:x);
+    for(const o of [out.songs,out.artists])for(const k in o)o[k]=o[k].filter(x=>!gone.has(x.v)).map(x=>views.has(x.v)?{...withTitle(x,titles.get(x.v),k.split('|')[0]),n:views.get(x.v)}:x);
     log.push(`checked ${check.length} earlier songs, removed ${gone.size}`);
   }catch(e){log.push(`check of earlier songs failed, kept them (${e.message})`)}
 }
