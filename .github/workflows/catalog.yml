@@ -8,6 +8,10 @@ on:
         description: Only search for artists (keeps the genre songs)
         type: boolean
         default: false
+      labels_only:
+        description: Only read music label channels (keeps the searched songs)
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency: catalog
@@ -25,6 +29,7 @@ jobs:
         env:
           YT_SERVER_KEY: ${{ secrets.YT_SERVER_KEY }}
           ARTISTS_ONLY: ${{ inputs.artists_only }}
+          LABELS_ONLY: ${{ inputs.labels_only }}
       - name: Save the catalogue
         run: |
           git config user.name "hookd-catalog"

@@ -22,6 +22,7 @@ async function yt(path,params){
 }
 
 const ARTISTS_ONLY=process.env.ARTISTS_ONLY==='true';            // a manual run that only searches for artists, keeping the genre songs
+const LABELS_ONLY=process.env.LABELS_ONLY==='true';              // a manual run that only reads label channels (cheap), keeping the searched songs
 const ARTIST_BUDGET=+process.env.ARTIST_BUDGET||35;              // artist searches a night (100 quota units each); the rest wait for the next nights
 const KEEP=+process.env.KEEP_PER_LIST||400;                     // songs kept per language+genre (and per artist), most viewed first
 const UNIT_BUDGET=+process.env.UNIT_BUDGET||9800;               // stop reading label channels before this much quota is used
@@ -54,7 +55,7 @@ function grow(now,before){                                     // tonight's song
   for(const x of now)fresh.add(x.v);
   const seen=new Set();return [...now,...(before||[])].filter(x=>!seen.has(x.v)&&seen.add(x.v));
 }
-if(ARTISTS_ONLY)Object.assign(out.songs,old.songs);
+if(ARTISTS_ONLY||LABELS_ONLY)Object.assign(out.songs,old.songs);
 else for(const l of R.YT_LANGS)for(const g of R.ytGenres(l)){
   const k=l+'|'+g;
   if(stop){out.songs[k]=old.songs[k]||[];continue}            // keep yesterday's songs if YouTube's limit ran out
@@ -69,7 +70,7 @@ else for(const l of R.YT_LANGS)for(const g of R.ytGenres(l)){
 }
 // artists for the artist screen: ones never searched first, then the longest ago, a few dozen a night
 const artAt=old.artistsAt||{};out.artistsAt={...artAt};
-const todo=R.YT_LANGS.flatMap(l=>R.ARTISTS[l].map((a,i)=>({l,name:a.split('|')[0],a,i}))).sort((x,y)=>(artAt[x.l+'|'+x.name]||0)-(artAt[y.l+'|'+y.name]||0)||x.i-y.i).slice(0,ARTIST_BUDGET);
+const todo=R.YT_LANGS.flatMap(l=>R.ARTISTS[l].map((a,i)=>({l,name:a.split('|')[0],a,i}))).sort((x,y)=>(artAt[x.l+'|'+x.name]||0)-(artAt[y.l+'|'+y.name]||0)||x.i-y.i).slice(0,LABELS_ONLY?0:ARTIST_BUDGET);
 for(const k in old.artists||{})out.artists[k]=old.artists[k];
 for(const x of todo){
   if(stop)break;
