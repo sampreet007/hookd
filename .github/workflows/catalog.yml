@@ -3,11 +3,6 @@ on:
   schedule:
     - cron: '17 8 * * *'   # 8:17 UTC (1:47 pm in India), just after YouTube's daily limit resets
   workflow_dispatch:        # lets you run it any time from the Actions tab
-    inputs:
-      artists_only:
-        description: Only search for artists (keeps the genre songs)
-        type: boolean
-        default: false
 permissions:
   contents: write
 concurrency: catalog
@@ -24,7 +19,6 @@ jobs:
         run: node scripts/build-catalog.mjs
         env:
           YT_SERVER_KEY: ${{ secrets.YT_SERVER_KEY }}
-          ARTISTS_ONLY: ${{ inputs.artists_only }}
       - name: Save the catalogue
         run: |
           git config user.name "hookd-catalog"

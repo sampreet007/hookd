@@ -139,8 +139,8 @@ body.mini-on .screen{padding-bottom:84px}
 .gl p{margin:0 0 10px;font-size:14px;color:var(--mute)}
 .gl .picks{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 /* language and genre screens: big poster title, two-column cards, floating Next */
-#scr-lang .col,#scr-genre .col,#scr-artist .col{max-width:1180px}
-#scr-lang h2,#scr-genre h2,#scr-artist h2{font-size:clamp(44px,10.5vw,128px);font-stretch:62%;text-transform:uppercase;letter-spacing:.01em;line-height:.95}
+#scr-lang .col,#scr-genre .col{max-width:1180px}
+#scr-lang h2,#scr-genre h2{font-size:clamp(44px,10.5vw,128px);font-stretch:62%;text-transform:uppercase;letter-spacing:.01em;line-height:.95}
 #scr-lang .sub,#scr-genre .sub{font-size:clamp(16px,2vw,22px);margin:16px 0 clamp(24px,4vw,44px)}
 #scr-lang .picks,#scr-genre .picks{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.8vw,22px)}
 #scr-lang .pick,#scr-genre .pick{gap:clamp(4px,1vw,12px);min-height:clamp(96px,14vw,176px);justify-content:center;padding:clamp(16px,2.6vw,32px);border:3px solid #333;border-radius:clamp(18px,2vw,24px);background:#060606}
@@ -149,23 +149,11 @@ body.mini-on .screen{padding-bottom:84px}
 #scr-lang .pick small,#scr-genre .pick small{font-size:clamp(14px,1.8vw,22px)}
 #scr-lang .pick[aria-pressed=true],#scr-genre .pick[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--gink)}
 #scr-lang .pick[aria-pressed=true] small,#scr-genre .pick[aria-pressed=true] small{color:#0B4A28}
-#scr-lang .act,#scr-genre .act,#scr-artist .act{display:flex;justify-content:flex-end;background:none;pointer-events:none}
-#scr-lang .go,#scr-genre .go,#scr-artist .go{width:auto;pointer-events:auto;min-height:clamp(64px,8vw,120px);padding:0 clamp(32px,5vw,72px);border-radius:clamp(18px,2vw,26px);font:900 clamp(30px,4.4vw,56px)/1 Anybody,sans-serif;font-stretch:62%;text-transform:uppercase;box-shadow:0 18px 40px -12px #000}
+#scr-lang .act,#scr-genre .act{display:flex;justify-content:flex-end;background:none;pointer-events:none}
+#scr-lang .go,#scr-genre .go{width:auto;pointer-events:auto;min-height:clamp(64px,8vw,120px);padding:0 clamp(32px,5vw,72px);border-radius:clamp(18px,2vw,26px);font:900 clamp(30px,4.4vw,56px)/1 Anybody,sans-serif;font-stretch:62%;text-transform:uppercase;box-shadow:0 18px 40px -12px #000}
 #scr-genre .gl{margin-bottom:clamp(24px,4vw,44px)}
 #scr-genre .gl h3{font-size:clamp(26px,3.4vw,40px);font-stretch:62%;text-transform:uppercase}
 #scr-genre .go:disabled{font-size:clamp(18px,2.4vw,28px)}
-/* artist screen: poster title, outlined pill chips */
-#scr-artist .arow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin:16px 0 clamp(20px,3vw,32px)}
-#scr-artist .arow .sub{margin:0;font-size:clamp(15px,1.8vw,20px)}
-.skip{flex:none;min-height:40px;padding:0 18px;border-radius:999px;border:2px solid var(--green);background:transparent;color:var(--green);font:900 16px/1 Anybody,sans-serif;font-stretch:62%;text-transform:uppercase;letter-spacing:.02em;cursor:pointer;transition:background .15s,color .15s}
-.skip:hover{background:var(--green);color:var(--gink)}
-.aq{display:block;width:100%;max-width:520px;min-height:46px;margin:0 0 16px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:#060606;color:var(--ink);font:500 15px Manrope,system-ui,sans-serif}
-.aq:focus{border-color:var(--green);outline:none}
-.chips{display:flex;flex-wrap:wrap;gap:10px 8px}
-.chip{min-height:38px;padding:0 15px;border-radius:999px;border:2px solid #333;background:#060606;color:var(--ink);font:900 16px/1 Anybody,sans-serif;font-stretch:62%;text-transform:uppercase;letter-spacing:.02em;cursor:pointer;transition:background .15s,border-color .15s}
-.chip:hover{border-color:var(--green)}
-.chip[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--gink)}
-.chip.add{border-style:dashed;color:var(--green)}
 .gl .pick{min-height:64px;padding:12px 14px}
 .gl .pick b{font-size:21px}
 
@@ -278,7 +266,7 @@ body.mini-on .credit{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 <header class="top"><div class="wrap bar">
   <button type="button" class="back" id="backBtn" aria-label="Back" hidden><svg class="i" viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button>
   <a class="logo" href="#start"><i aria-hidden="true"></i>HOOKD</a>
-  <div class="steps" id="steps" aria-hidden="true" hidden><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="steps" id="steps" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div>
   <span class="spacer" id="spacer"></span>
   <button type="button" class="back share" id="shareBtn" aria-label="Share HOOKD"><svg class="i" viewBox="0 0 24 24"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg></button>
   <button type="button" class="btn install" id="installBtn" hidden>Install app</button>
@@ -327,17 +315,7 @@ body.mini-on .credit{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
   <div class="act"><button type="button" class="btn go" id="genreGo">Continue</button></div>
 </div></section>
 
-<!-- 4. Artists (optional): most of the set comes from the ones picked -->
-<section class="screen" id="scr-artist" aria-labelledby="h-artist"><div class="col">
-  <h2 id="h-artist" tabindex="-1">Who's on the guest list?</h2>
-  <div class="arow"><p class="sub">Optional. Pick the artists you love: most of the set will be theirs.</p><button type="button" class="skip" id="artistSkip">Skip · Surprise me →</button></div>
-  <input type="search" class="aq" id="artistQ" placeholder="Find any artist" aria-label="Find any artist" autocomplete="off" enterkeyhint="done">
-  <div class="chips" id="artistBox"></div>
-  <p class="msg" id="artistMsg" aria-live="polite"></p>
-  <div class="act"><button type="button" class="btn go" id="artistGo">Next →</button></div>
-</div></section>
-
-<!-- 5. Approve the set -->
+<!-- 4. Approve the set -->
 <section class="screen" id="scr-set" aria-labelledby="h-set"><div class="col">
   <h2 id="h-set" tabindex="-1">Your set</h2>
   <p class="sub" id="setSub"></p>
@@ -1037,7 +1015,7 @@ curveUI();
    Step screens: start → language → genre → your set → player
    ====================================================================== */
 const YT_KEY='';   // no key on the public site: songs come from the nightly catalogue (catalog.json)                                     // YouTube Data API key, limited to this website in Google Cloud
-const SCREENS=['start','lang','genre','artist','set','play'];
+const SCREENS=['start','lang','genre','set','play'];
 const GENRES=['Party','Mass','Kuthu','Bhangra','Hip-hop','Romantic','Remix','Folk','Chill','Devotional'],SOUND=['Fast & loud','Groove','Slow & soft'];
 const ICX='<svg class="i" viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z"/></svg>';
 const ICU='<svg class="i" viewBox="0 0 24 24"><path d="M12 5 5 12l1.4 1.4 4.6-4.6V19h2V8.8l4.6 4.6L19 12z"/></svg>',ICD='<svg class="i" viewBox="0 0 24 24"><path d="m12 19 7-7-1.4-1.4-4.6 4.6V5h-2v10.2l-4.6-4.6L5 12z"/></svg>';
@@ -1051,7 +1029,7 @@ window.addEventListener('popstate',()=>{if(location.hash.slice(1)!==route)showSc
 $('backBtn').addEventListener('click',()=>history.length>1?history.back():go('start'));
 function showScreen(r){
   if(!SCREENS.includes(r))r='start';
-  if(['lang','genre','artist','set'].includes(r)&&!POOL.length)r='start';
+  if(['lang','genre','set'].includes(r)&&!POOL.length)r='start';
   if(r==='play'&&!queue.length&&!pending&&!SET.length)r=POOL.length?'set':'start';
   if(location.hash!=='#'+r){location.replace('#'+r);return}
   const prev=route;route=r;
@@ -1064,7 +1042,6 @@ function showScreen(r){
   if(r==='start')renderStart();
   if(r==='lang')renderLang();
   if(r==='genre')renderGenre();
-  if(r==='artist')renderArtist();
   if(r==='set'){if(!SET.length)makeSet();renderSet()}
   if(r==='play'&&ytAway){ytAway=false;if(mode==='yt'&&!playing&&idx>=0&&idx<queue.length)$('playBtn').click()}
   window.scrollTo(0,0);
@@ -1113,17 +1090,6 @@ function ytWords(l,g){
     Folk:l==='Kannada'?'janapada song':l==='Hindi'?'folk song':'folk song',Chill:'lofi song',Devotional:'devotional song'}[g]||g+' song';
   return `${l} ${w} -jukebox -nonstop -"non stop" -"back to back"`;
 }
-/* artists offered on the artist screen, per language, biggest first. "A|B" = shown as A, also matched as B. The nightly catalogue searches YouTube for each. */
-const ARTISTS={
-  Hindi:['Yo Yo Honey Singh|Honey Singh','Badshah','Neha Kakkar','Mika Singh','Guru Randhawa','Pritam','Diljit Dosanjh','Daler Mehndi','Sunidhi Chauhan','Kishore Kumar','Vishal Dadlani','B. Praak|B Praak|BPraak','Arijit Singh','Harrdy Sandhu|Hardy Sandhu','Shreya Ghoshal','Sukhbir','Sachin-Jigar','Asha Bhosle','Benny Dayal','Lata Mangeshkar','Udit Narayan','Sukhwinder Singh','Alka Yagnik','Meet Bros','Himesh Reshammiya','Neeraj Shridhar','KK','Mohammed Rafi|Mohammad Rafi','Sonu Nigam','Nakash Aziz','Karan Aujla','Shaan','Imran Khan','A.R. Rahman|A R Rahman|AR Rahman','Dhvani Bhanushali','Zahrah S Khan','R.D. Burman|RD Burman|R D Burman','Jasmine Sandlas','Bappi Lahiri','Dev Negi','Shankar Mahadevan','Vishal-Shekhar','Kavita Krishnamurthy','Shilpa Rao','Labh Janjua','Kumar Sanu','Nikhita Gandhi','Jonita Gandhi','Tanishk Bagchi','Tony Kakkar','Malkit Singh','Payal Dev','Neeti Mohan','Sukh-E Muzical Doctorz|Sukhe','Jass Manak','Javed Ali','Master Saleem','Kanika Kapoor','Mamta Sharma','Jasbir Jassi','Tulsi Kumar','Panjabi MC|Punjabi MC','Amit Trivedi','Anirudh Ravichander|Anirudh','Vishal Mishra','Abhijeet','Sanjay Leela Bhansali','Kamaal Khan','Anu Malik','S.P. Balasubrahmanyam|SP Balasubrahmanyam|S P Balasubrahmanyam|SPB','Bally Sagoo','Manna Dey','Sadhana Sargam','Shailendra Singh','Anuradha Paudwal','Mukesh','Usha Uthup'],
-  Punjabi:['Diljit Dosanjh','Sidhu Moose Wala|Sidhu Moosewala','AP Dhillon','Karan Aujla','Guru Randhawa','Yo Yo Honey Singh|Honey Singh','Badshah','Shubh','Ammy Virk','Jassie Gill','B. Praak|B Praak|BPraak','Harrdy Sandhu|Hardy Sandhu','Jass Manak','Gurdas Maan','Babbu Maan','Mankirt Aulakh','Parmish Verma','Garry Sandhu','Sukhbir','Daler Mehndi','Jasmine Sandlas','Nimrat Khaira','Gippy Grewal','Satinder Sartaaj'],
-  Tamil:['Anirudh Ravichander|Anirudh','A.R. Rahman|A R Rahman|AR Rahman','Yuvan Shankar Raja','Harris Jayaraj','Ilaiyaraaja|Ilayaraja','D. Imman|D Imman','G.V. Prakash Kumar|GV Prakash|G V Prakash','Sid Sriram','Dhanush','Hiphop Tamizha|Hip Hop Tamizha','Santhosh Narayanan','Vijay Antony','S.P. Balasubrahmanyam|SP Balasubrahmanyam|SPB','K.S. Chithra|KS Chithra','Shreya Ghoshal'],
-  Telugu:['Devi Sri Prasad|DSP','S. Thaman|Thaman','M.M. Keeravani|MM Keeravani|Keeravaani','Sid Sriram','Anurag Kulkarni','Mangli','Rahul Sipligunj','Ram Miriyala','Mickey J Meyer','Armaan Malik','Ilaiyaraaja|Ilayaraja','S.P. Balasubrahmanyam|SP Balasubrahmanyam|SPB','Shreya Ghoshal'],
-  Kannada:['Arjun Janya','V. Harikrishna|V Harikrishna','Ravi Basrur','Vijay Prakash','Chandan Shetty','Sanjith Hegde','Rajesh Krishnan','Puneeth Rajkumar','Ajaneesh Loknath|B Ajaneesh Loknath','Raghu Dixit','All OK','Shreya Ghoshal'],
-  Malayalam:['Sushin Shyam','Vineeth Sreenivasan','K.S. Chithra|KS Chithra','K.J. Yesudas|KJ Yesudas|Yesudas','Gopi Sundar','Shaan Rahman','Vidyasagar','Dabzee','Hesham Abdul Wahab','Sithara Krishnakumar','Job Kurian','Thirumali'],
-  English:['Ed Sheeran','Taylor Swift','The Weeknd','Dua Lipa','Bruno Mars','Justin Bieber','Billie Eilish','Coldplay','Imagine Dragons','Drake','Eminem','Rihanna','Shakira','Calvin Harris','David Guetta','Alan Walker']};
-const artName=a=>a.split('|')[0];
-function artistWords(l,a){return `"${artName(a)}" ${l==='English'?'':l+' '}song -jukebox -nonstop -"non stop" -"back to back"`}
 const INDIC=/[\u0900-\u0DFF]/;
 function tidySong(x,l,g){                                       // title-only check, also run on saved catalogues: drops non-songs, fixes devotional tags
   if(COMPILATION.test(x.t)||NOT_SONG.test(x.t))return null;
@@ -1264,7 +1230,7 @@ function replacement(s){                                         // same languag
 }
 function loadCatalog(){
   return catP||(catP=(async()=>{
-    for(const u of CAT_URLS){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);const r=await fetch(u,{cache:'no-cache',signal:ac.signal});clearTimeout(tm);if(r.ok){const j=await r.json();if(j&&j.songs){for(const k in j.songs){const [l,g]=k.split('|');j.songs[k]=j.songs[k].map(x=>tidySong(x,l,g)).filter(Boolean)}for(const k in j.artists||{}){const l=k.split('|')[0];j.artists[k]=j.artists[k].map(x=>tidySong(x,l,x.g)).filter(Boolean)}CAT=j;LS.set('hookd_catalog',JSON.stringify(j));return}}}catch(e){}}
+    for(const u of CAT_URLS){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);const r=await fetch(u,{cache:'no-cache',signal:ac.signal});clearTimeout(tm);if(r.ok){const j=await r.json();if(j&&j.songs){for(const k in j.songs){const [l,g]=k.split('|');j.songs[k]=j.songs[k].map(x=>tidySong(x,l,g)).filter(Boolean)}CAT=j;LS.set('hookd_catalog',JSON.stringify(j));return}}}catch(e){}}
     try{CAT=JSON.parse(LS.get('hookd_catalog')||'null')}catch(e){}   // offline: the last copy this phone saw
   })());
 }
@@ -1322,7 +1288,7 @@ $('genreBox').addEventListener('click',e=>{
 });
 function matches(){return POOL.filter(s=>selLangs.has(s.lang)&&(!selGen[s.lang]||!selGen[s.lang].size||selGen[s.lang].has(s.g)))}
 $('genreGo').addEventListener('click',async()=>{
-  if(SRC!=='yt'){if(!matches().length){$('genreMsg').textContent='No songs match. Pick another genre.';return}SET=[];go('artist');return}
+  if(SRC!=='yt'){if(!matches().length){$('genreMsg').textContent='No songs match. Pick another genre.';return}SET=[];go('set');return}
   const pairs=[];
   for(const l of langOrder()){if(!selGen[l]||!selGen[l].size)selGen[l]=new Set(['Party']);for(const g of selGen[l])pairs.push({l,g})}
   await loadCatalog();
@@ -1337,56 +1303,8 @@ $('genreGo').addEventListener('click',async()=>{
   $('genreGo').disabled=false;$('genreGo').textContent='Continue';
   if(!matches().length){$('genreMsg').textContent=fails.length?fails[0]:'YouTube found no songs for these picks. Try another genre.';$('genreMsg').classList.add('err');renderGenre();return}
   $('genreMsg').classList.remove('err');
-  SET=[];go('artist');
-  if(fails.length)myMsg('Some searches didn\'t work: '+fails[0]);
-});
-
-/* ---------- Artist screen (optional) ---------- */
-let selArt=new Set(),moreArt=[],artV=new Set();               // picked artists, ones typed in the search box, songs the nightly artist searches found
-const normA=x=>' '+String(x||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[.']/g,'').replace(/[^a-z0-9\u0900-\u0dff]+/g,' ').trim()+' ';
-const artKeys=a=>a.split('|').map(normA);
-const byArt=(s,a)=>artKeys(a).some(k=>normA(s.t+' '+s.a+' '+(s.rec&&s.rec.artist||'')).includes(k));
-function artistList(){                                         // the language lists, and for your own songs the artists in their tags
-  const seen=new Set(),out=[],add=a=>{const k=normA(artName(a));if(!seen.has(k)){seen.add(k);out.push(a)}};
-  const pool=POOL.filter(s=>selLangs.has(s.lang));
-  for(const l of langOrder())for(const a of ARTISTS[l]||[])if(SRC==='yt'||pool.some(s=>byArt(s,a)))add(a);
-  if(SRC==='my')for(const s of pool)for(const a of String(s.rec&&s.rec.artist||'').split(/\s*(?:[,&/·;]|\bfeat\.?|\bft\.?|\bx\b)\s*/i))if(a.trim().length>1)add(a.trim());
-  for(const a of moreArt)add(a);
-  return out;
-}
-function renderArtist(){
-  const q=normA($('artistQ').value).trim(),all=artistList(),show=q?all.filter(a=>artKeys(a).some(k=>k.includes(q))):all;
-  const exact=q&&all.some(a=>artKeys(a).some(k=>k.trim()===q));
-  $('artistBox').innerHTML=show.map(a=>`<button type="button" class="chip" data-a="${esc(a)}" aria-pressed="${selArt.has(a)}">${esc(artName(a))}</button>`).join('')+
-    (q&&!exact?`<button type="button" class="chip add" data-new="${esc($('artistQ').value.trim())}">+ ${esc($('artistQ').value.trim())}</button>`:'');
-  artistMsg();
-}
-function artistMsg(){$('artistMsg').textContent=selArt.size?`${selArt.size} artist${selArt.size>1?'s':''} picked: ${[...selArt].map(artName).join(', ')}`:''}
-$('artistQ').addEventListener('input',renderArtist);
-$('artistQ').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('artistBox').querySelector('.chip');if(b)b.click()}});
-$('artistBox').addEventListener('click',e=>{
-  const b=e.target.closest('.chip');if(!b)return;
-  if(b.dataset.new){const a=b.dataset.new;if(!moreArt.includes(a))moreArt.push(a);selArt.add(a);$('artistQ').value='';renderArtist();return}
-  const a=b.dataset.a;selArt.has(a)?selArt.delete(a):selArt.add(a);b.setAttribute('aria-pressed',selArt.has(a));artistMsg();
-});
-function artistSongs(){                                         // songs by the picked artists, in the picked languages, from any genre
-  if(SRC==='yt'&&CAT){
-    const found=[];artV=new Set();
-    for(const a of selArt)for(const l of langOrder()){
-      for(const x of (CAT.artists&&CAT.artists[l+'|'+artName(a)])||[]){artV.add(x.v);found.push({...x,l})}
-      for(const k in CAT.songs)if(k.startsWith(l+'|'))for(const x of CAT.songs[k])if(byArt(x,a))found.push({...x,l});
-    }
-    addFound(POOL,found);
-  }
-  const bad=badSet();
-  return [...selArt].map(a=>POOL.filter(s=>selLangs.has(s.lang)&&(!s.v||!bad.has(s.v))&&(byArt(s,a)||artV.has(s.v)&&(CAT.artists[s.lang+'|'+artName(a)]||[]).some(x=>x.v===s.v))));
-}
-$('artistSkip').addEventListener('click',()=>{selArt.clear();SET=[];go('set')});
-$('artistGo').addEventListener('click',async()=>{
-  if(selArt.size&&SRC==='yt')await loadCatalog();
-  const n=selArt.size?artistSongs().flat().length:0;
   SET=[];go('set');
-  if(selArt.size&&!n)myMsg(`No songs by ${[...selArt].map(artName).join(', ')} yet. This set uses your genres.`);
+  if(fails.length)myMsg('Some searches didn\'t work: '+fails[0]);
 });
 
 /* ---------- Your set ---------- */
@@ -1408,25 +1326,17 @@ function takeFor(list,limit){                                   // songs in orde
   for(const s of list){const p=playTime(s);if(t+p>limit+30)continue;out.push(s);t+=p;if(t>=limit-15)break}
   return out;
 }
-function favFirst(list){                                       // picked artists: about 3 of every 4 songs are theirs while they last, taking turns between artists
-  if(!selArt.size)return list;
-  const groups=artistSongs().map(g=>SRC==='my'?shuffle(g):rankGroup(g)),fav=[],seen=new Set();let k=0;
-  while(groups.some(g=>g.length)){const g=groups[k++%groups.length],s=g.shift();if(s&&!seen.has(keyOfSong(s))){seen.add(keyOfSong(s));fav.push(s)}}
-  const rest=list.filter(s=>!seen.has(keyOfSong(s))),out=[];let i=0,j=0;
-  while(i<fav.length||j<rest.length)out.push(i<fav.length&&(out.length%4!==3||j>=rest.length)?fav[i++]:rest[j++]);
-  return out;
-}
 function makeSet(){
   const L=plen(),n=L?1e4:+$('count').value;let m=matches();
   if(SRC!=='my'){const bad=badSet();m=m.filter(s=>!s.v||!bad.has(s.v))}   // songs that wouldn't play on this phone before
   if(SRC==='my'){
     if((curve==='bangers'||curve==='chill')&&m.length>=4){const med=m.map(r=>r.energy||0).sort((a,b)=>a-b)[Math.floor(m.length/2)];const f=m.filter(r=>curve==='bangers'?(r.energy||0)>=med:(r.energy||0)<=med);if(f.length>=2)m=f}
-    const mix=favFirst(shuffle(m.slice()));SET=shapeSet(L?takeFor(mix,L):mix.slice(0,n));return;
+    const mix=shuffle(m.slice());SET=shapeSet(L?takeFor(mix,L):mix.slice(0,n));return;
   }
   const groups=new Map();for(const s of shuffle(m.slice())){const k=s.lang+'|'+s.g;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(s)}
   const pools=shuffle([...groups.values()].map(rankGroup)),order=[];let k=0;
   while(order.length<n&&pools.some(p=>p.length)){const p=pools[k++%pools.length];if(p.length)order.push(p.shift())}   // take turns between language/genre groups
-  const mixed=favFirst(order);SET=L?takeFor(mixed,L):mixed.slice(0,n);
+  SET=L?takeFor(order,L):order;
 }
 function renderSet(){
   const langs=[...new Set(SET.map(s=>s.lang))],secs=SET.reduce((a,s)=>a+playTime(s),0);
