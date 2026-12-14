@@ -138,6 +138,19 @@ body.mini-on .screen{padding-bottom:84px}
 .gl h3{font-size:30px;margin-bottom:4px}
 .gl p{margin:0 0 10px;font-size:14px;color:var(--mute)}
 .gl .picks{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+/* language screen: big poster title, two-column cards, floating Next */
+#scr-lang .col{max-width:1180px}
+#scr-lang h2{font-size:clamp(44px,10.5vw,128px);font-stretch:62%;text-transform:uppercase;letter-spacing:.01em;line-height:.95}
+#scr-lang .sub{font-size:clamp(16px,2vw,22px);margin:16px 0 clamp(24px,4vw,44px)}
+#scr-lang .picks{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.8vw,22px)}
+#scr-lang .pick{gap:clamp(4px,1vw,12px);min-height:clamp(96px,14vw,176px);justify-content:center;padding:clamp(16px,2.6vw,32px);border:3px solid #333;border-radius:clamp(18px,2vw,24px);background:#060606}
+#scr-lang .pick:hover{border-color:var(--green)}
+#scr-lang .pick b{font-size:clamp(28px,5vw,64px);font-stretch:62%;text-transform:uppercase;line-height:.95;overflow-wrap:anywhere}
+#scr-lang .pick small{font-size:clamp(14px,1.8vw,22px)}
+#scr-lang .pick[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--gink)}
+#scr-lang .pick[aria-pressed=true] small{color:#0B4A28}
+#scr-lang .act{display:flex;justify-content:flex-end;background:none;pointer-events:none}
+#scr-lang .go{width:auto;pointer-events:auto;min-height:clamp(64px,8vw,120px);padding:0 clamp(32px,5vw,72px);border-radius:clamp(18px,2vw,26px);font:900 clamp(30px,4.4vw,56px)/1 Anybody,sans-serif;font-stretch:62%;text-transform:uppercase;box-shadow:0 18px 40px -12px #000}
 .gl .pick{min-height:64px;padding:12px 14px}
 .gl .pick b{font-size:21px}
 
@@ -284,10 +297,10 @@ body.mini-on .credit{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 
 <!-- 2. Language -->
 <section class="screen" id="scr-lang" aria-labelledby="h-lang"><div class="col">
-  <h2 id="h-lang" tabindex="-1">Which languages?</h2>
-  <p class="sub" id="langSub">Pick one or more.</p>
+  <h2 id="h-lang" tabindex="-1">What are we playing?</h2>
+  <p class="sub" id="langSub">Pick every language the room wants.</p>
   <div class="picks" id="langPicks"></div>
-  <div class="act"><button type="button" class="btn go" id="langGo" disabled>Continue</button></div>
+  <div class="act"><button type="button" class="btn go" id="langGo" disabled>Next →</button></div>
 </div></section>
 
 <!-- 3. Genre for each language -->
@@ -1240,7 +1253,7 @@ async function findSongs(l,g){                                  // one YouTube s
 function counts(list,f){const m=new Map();for(const s of list)m.set(f(s),(m.get(f(s))||0)+1);return [...m].sort((a,b)=>(a[0]==='Other')-(b[0]==='Other')||b[1]-a[1])}
 function renderLang(){
   const c=SRC==='yt'?YT_LANGS.map(l=>[l,POOL.filter(s=>s.lang===l).length]):counts(POOL,s=>s.lang);
-  $('langSub').textContent=SRC==='yt'?'Pick one or more. HOOKD searches YouTube for songs in these languages.':`Pick one or more. ${POOL.length} songs ${SRC==='my'?'from your phone':'in HOOKD\'s picks'}.`;
+  $('langSub').textContent=SRC==='yt'?'Pick every language the room wants. HOOKD searches YouTube for songs in these languages.':`Pick every language the room wants. ${POOL.length} songs ${SRC==='my'?'from your phone':'in HOOKD\'s picks'}.`;
   $('langPicks').innerHTML=c.map(([l,n])=>`<button type="button" class="pick" data-l="${esc(l)}" aria-pressed="${selLangs.has(l)}"><b>${esc(l==='Other'?'Other / unknown':l)}</b><small>${SRC==='yt'?(n?`${n} song${n===1?'':'s'} ready`:'From YouTube'):`${n} song${n>1?'s':''}`}</small></button>`).join('');
   $('langGo').disabled=!selLangs.size;
 }
