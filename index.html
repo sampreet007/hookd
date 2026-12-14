@@ -587,21 +587,24 @@ function onState(k,st){
 function swapIn(i,code){                                       // a song that won't play: another song of the same language and genre takes its place
   const s=queue[i];if(!s)return false;
   if((code===100||code===101||code===150)&&typeof markBad==='function')markBad(s.v);   // definitely unplayable here: leave it out next time
+  const b=typeof backupOf==='function'?backupOf(s):null;        // another official upload of the same song comes first
+  if(b){queue[i]=b;return 'backup'}
   const r=typeof replacement==='function'?replacement(s):null;
   if(!r){queue.splice(i,1);return false}
   queue[i]=r;return true;
 }
+const swapMsg=(r,t,why)=>r==='backup'?`Trying another upload of "${t}": ${why}`:`Swapped "${t}" for another song: ${why}`;
 function onErr(k,code){
   if(mode!=='yt')return;
   const why=code===101||code===150?'its owner only allows it on YouTube':'it wouldn\'t play here';
   if(pre&&k===pre.k){                                            // the next song failed while loading: the current one keeps playing
-    const i=pre.i,t=(queue[i]||{}).t;pre=null;swapIn(i,code);renderQueue(queue,idx);status(`Swapped "${t}" for another song: ${why}`);return}
+    const i=pre.i,t=(queue[i]||{}).t;pre=null;status(swapMsg(swapIn(i,code),t,why));renderQueue(queue,idx);return}
   if(fading&&k===fading.to){
-    const i=fading.i,t=(queue[i]||{}).t;fading=null;swapIn(i,code);renderQueue(queue,idx);status(`Swapped "${t}" for another song: ${why}`);
+    const i=fading.i,t=(queue[i]||{}).t;fading=null;status(swapMsg(swapIn(i,code),t,why));renderQueue(queue,idx);
     if(queue[i])load(i,true);return}                              // no song left: the current one plays out, then the set ends
   if(k===act){                                                    // nothing is playing: only this can stall the set
     if(++fails>=8){watch=null;pre=null;playing=false;render();status(code===101||code===150?`YouTube wouldn't play the last ${fails} songs here: their owners only allow them on YouTube itself (code ${code}). Tap ▶ to try more, or pick another genre.`:`YouTube wouldn't play the last ${fails} songs (code ${code}). `+YT_BLOCKED);return}
-    const t=(queue[idx]||{}).t;swapIn(idx,code);status(`Swapped "${t}" for another song: ${why}`);load(idx,false);
+    const t=(queue[idx]||{}).t;status(swapMsg(swapIn(idx,code),t,why));load(idx,false);
   }
 }
 let endFade=0,played=new Set();
@@ -1397,6 +1400,15 @@ const CAT_URLS=['catalog.json','https://raw.githubusercontent.com/sampreet007/ho
 let CAT=null,catP=null;
 function badSet(){try{return new Set(JSON.parse(LS.get('hookd_bad')||'[]'))}catch(e){return new Set()}}
 function markBad(v){if(!v)return;const b=[...badSet()].filter(x=>x!==v);b.push(v);LS.set('hookd_bad',JSON.stringify(b.slice(-500)))}
+function backupOf(s){                                           // another official upload of the same song: same name, about the same length
+  if(!CAT||!CAT.songs||!s.v||!s.d)return null;
+  const key=songName(s.t,s.lang),bad=badSet(),tried=s.tried||[s.v];
+  for(const k in CAT.songs){if(!k.startsWith(s.lang+'|'))continue;
+    for(const x of CAT.songs[k])if(x.v&&!tried.includes(x.v)&&!bad.has(x.v)&&x.d&&Math.abs(x.d-s.d)<=6&&songName(x.t,s.lang)===key)
+      return {...s,f:x.f,a:x.a,v:x.v,d:x.d,h:LS.get('hookd_hook_'+x.v)!==null?+LS.get('hookd_hook_'+x.v):hookGuess(x.d),tried:[...tried,x.v]};
+  }
+  return null;
+}
 function replacement(s){                                         // same language and genre first, then same language, then anything picked
   const used=new Set(queue.map(keyOfSong)),bad=badSet(),ok=x=>x.v&&!used.has(x.v)&&!bad.has(x.v),m=matches();
   for(const f of [x=>x.lang===s.lang&&x.g===s.g,x=>x.lang===s.lang&&m.includes(x),x=>m.includes(x),x=>x.lang===s.lang,x=>selLangs.has(x.lang)]){   // the set keeps its length even when a genre runs out
