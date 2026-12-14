@@ -1181,7 +1181,7 @@ const NOT_SONG=/\b(teaser|promo|trailer|making of|behind the scenes|reaction|kar
 const COMPILATION=/\b(jukebox|non ?-?stop|back ?to ?back|all songs|full album|audio songs|video songs|top \d+|\d+ songs|songs collection|mashup 20\d\d)\b/i;
 const YT_LANGS=['Kannada','Hindi','Punjabi','Tamil','Telugu','Malayalam','English'];
 function wantedFor(l){const base=['Party','Romantic','Remix','Chill','Folk'];return l==='Punjabi'?['Bhangra',...base]:l==='Tamil'?['Kuthu',...base]:l==='Telugu'||l==='Kannada'?['Mass',...base]:base}
-function ytGenres(l){return [...wantedFor(l),...(['Hindi','Punjabi','English','Tamil'].includes(l)?['Hip-hop']:[]),'Devotional']}
+function ytGenres(l){return [...wantedFor(l),...(['Hindi','Punjabi','English','Tamil'].includes(l)?['Hip-hop']:[]),...(l==='English'?[]:['Devotional'])]}
 function ytWords(l,g){
   const w={Party:'party song',Mass:'mass song',Kuthu:'kuthu song',Bhangra:'bhangra song','Hip-hop':'rap song',Romantic:'romantic song',Remix:'dj remix song',
     Folk:l==='Kannada'?'janapada song':l==='Hindi'?'folk song':'folk song',Chill:'lofi song',Devotional:'devotional song'}[g]||g+' song';
