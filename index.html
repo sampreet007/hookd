@@ -1166,6 +1166,10 @@ const GRULES=[['Devotional',/\b(devotional|bhajans?|aarti|bhakti|bhakthi|mantra|
   ['Kuthu',/\b(kuthu|gaana)\b/i],['Bhangra',/\b(bhangra|dhol|giddha)\b/i],['Hip-hop',/\b(rap|hip ?-?hop)\b/i],['Mass',/\b(mass|bgm|whistle|theme song)\b/i],
   ['Romantic',/\b(romantic|love|ishq|pyaa?r|prema|preethi|kadhal|melody|duet)\b/i],['Party',/\b(party|dance|item song|club|dhamaka|naach|thumka|wedding|sangeet)\b/i]];
 function guessGenre(text){for(const [g,re] of GRULES)if(re.test(text))return g;return 'Other'}
+function learnGenre(o){                                       // a video's own genre: its title and tags first, then its description (opening lines and hashtags). 'Other' = unknown
+  const g=guessGenre([o.title||'',(o.tags||[]).join(' ')].join(' '));if(g!=='Other')return g;
+  const d=String(o.desc||'');return guessGenre(d.slice(0,500)+' '+(d.match(/#\w+/g)||[]).map(h=>h.slice(1).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/(song|songs|music|video|mix|vibes)$/i,' $1')).join(' '));
+}
 
 const isoSec=t=>{const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(t||'');return m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0};
 function cleanTitle(t){
@@ -1273,9 +1277,10 @@ function pickSong(v,want){                                     // one YouTube vi
   const lang=guessLang({title:raw,channel:sn.channelTitle,desc:(sn.description||'').slice(0,400),audio:sn.defaultAudioLanguage||sn.defaultLanguage,tags:sn.tags});
   if(want.lang!=='English'&&lang!==want.lang&&lang!=='Other'&&lang!=='English')return null;   // a song in another language
   if(want.lang==='English'&&(lang!=='English'&&lang!=='Other'||INDIC.test(raw)))return null;
-  const g=guessGenre([raw,(sn.tags||[]).join(' ')].join(' '));
+  const g=learnGenre({title:raw,tags:sn.tags,desc:sn.description});
+  if(g==='Other'||!ytGenres(want.lang).includes(g))return null;   // genre unknown (or not one HOOKD offers for this language): left out rather than guessed
   const t=shortTitle(raw,want.lang);
-  return {v:v.id,t,...(t!==raw?{f:raw}:{}),a:sn.channelTitle.replace(/ - Topic$/,''),d,l:want.lang,g:g==='Other'||g==='Devotional'&&want.g!=='Devotional'?want.g:g};
+  return {v:v.id,t,...(t!==raw?{f:raw}:{}),a:sn.channelTitle.replace(/ - Topic$/,''),d,l:want.lang,g};
 }
 /* ==== SHARED-DETECT-END ==== */
 
@@ -1410,9 +1415,9 @@ function ytCached(l,g){
   const c=CAT&&CAT.songs&&CAT.songs[l+'|'+g];if(c&&c.length)return c.map(x=>({...x,l}));
   try{const x=JSON.parse(LS.get(ytKey(l,g))||'null');return x&&Date.now()-x.at<YT_TTL?x.songs:null}catch(e){return null}}
 const songName=(t,l)=>l+':'+t.toLowerCase().replace(/[([].*?[)\]]/g,'').split(/\s[-–|]\s/)[0].replace(/[^a-z0-9\u0900-\u0dff]+/g,' ').trim().split(' ').slice(0,3).join(' ');
-function addFound(pool,found){                                 // the same song uploaded twice counts once
+function addFound(pool,found){                                 // the same song uploaded twice counts once; songs with no known genre are left out
   const have=new Set(pool.map(keyOfSong)),names=new Set(pool.map(s=>songName(s.t,s.lang)));
-  for(const [i,x] of found.entries())if(!have.has(x.v)&&!names.has(songName(x.t,x.l))){names.add(songName(x.t,x.l));pool.push({r:found.length>1?i/(found.length-1):0,t:x.t,f:x.f,a:x.a,v:x.v,d:x.d,h:LS.get('hookd_hook_'+x.v)!==null?+LS.get('hookd_hook_'+x.v):hookGuess(x.d),lang:LS.get('hookd_lang_'+x.v)||x.l,g:LS.get('hookd_gen_'+x.v)||x.g,src:'search'});have.add(x.v)}
+  for(const [i,x] of found.entries())if(!have.has(x.v)&&!names.has(songName(x.t,x.l))&&(LS.get('hookd_gen_'+x.v)||x.g&&x.g!=='Other')){names.add(songName(x.t,x.l));pool.push({r:found.length>1?i/(found.length-1):0,t:x.t,f:x.f,a:x.a,v:x.v,d:x.d,h:LS.get('hookd_hook_'+x.v)!==null?+LS.get('hookd_hook_'+x.v):hookGuess(x.d),lang:LS.get('hookd_lang_'+x.v)||x.l,g:LS.get('hookd_gen_'+x.v)||x.g,src:'search'});have.add(x.v)}
 }
 async function findSongs(l,g){                                  // one YouTube search (most-viewed first), saved for 3 days
   const code=Object.entries(ACODE).find(([,x])=>x===l);

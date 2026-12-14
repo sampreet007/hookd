@@ -16,6 +16,10 @@ on:
         description: Only fetch full song titles (no quota used)
         type: boolean
         default: false
+      genres_only:
+        description: Only work out every saved song's genre again (uses little quota)
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency: catalog
@@ -35,6 +39,7 @@ jobs:
           ARTISTS_ONLY: ${{ inputs.artists_only }}
           LABELS_ONLY: ${{ inputs.labels_only }}
           TITLES_ONLY: ${{ inputs.titles_only }}
+          GENRES_ONLY: ${{ inputs.genres_only }}
       - name: Save the catalogue
         run: |
           git config user.name "hookd-catalog"
