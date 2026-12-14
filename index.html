@@ -580,6 +580,7 @@ function show(k){$('slotA').classList.toggle('off',k!=='A');$('slotB').classList
 function onState(k,st){
   if(pre&&k===pre.k&&st===1&&!pre.ready){pre.ready=true;P[k].pauseVideo();return}
   if(fading&&k===fading.to&&st===1&&!fading.t0){fading.t0=performance.now();show(k);render(fading.i);status(`Mixed in after ${((fading.t0-fading.asked)/1000).toFixed(1)}s`)}
+  if(mode==='yt'&&k===act&&st===2&&playing&&!fading&&!watch){playing=false;render();return}   // YouTube paused by itself (phone locked, video tapped): show Play, so one tap resumes
   if(st===1){fails=0;if(k===act){watch=null;needTap=false;if(!playing&&!fading&&mode==='yt'){playing=true;render();status('')}}}   // it's playing, whatever we thought: carry on with the set
   if(k===act&&st===1&&!fading&&t0Load){status(`Started in ${((performance.now()-t0Load)/1000).toFixed(1)}s`);t0Load=0}
   if(mode==='yt'&&k===act&&st===0&&!fading&&playing)load(idx+1,false);
@@ -656,7 +657,13 @@ $('playBtn').addEventListener('click',()=>{
   render();
 });
 $('skipBtn').addEventListener('click',()=>{
-  if(mode==='my'){if(playing&&!myFading&&idx>=0)myLoad(idx+1,true);return}
+  if(mode==='my'){
+    if(!playing||idx<0)return;
+    if(!myFade){if(!myFading)myLoad(idx+1,true,true);return}
+    if(!myFade.t0)fadeBegin();                                 // waiting for the bar: start the mix now
+    else{myFade.drop=false;myFade.T=0.01}                       // mid-mix: finish it now
+    return;
+  }
   if(!playing||idx<0)return;
   if(!fading){load(idx+1,true,true);return}
   if(!fading.t0)cutOver();                                     // the next song is still loading: switch to it now
@@ -929,7 +936,7 @@ function runSet(q,label){
   $('playBtn').disabled=$('skipBtn').disabled=false;
   myLoad(0,false);
 }
-function myLoad(i,cross){
+function myLoad(i,cross,quick){
   const s=queue[i];
   if(!s){endSet();return}
   if(!cross){
@@ -939,8 +946,8 @@ function myLoad(i,cross){
   }
   const to=myOther(),from=myAct,cur=queue[idx];
   myFading=true;
-  let rate=1,start=s.h,wait=0,note='',dropAt=s.h,drop=false,T=FADE;
-  if(mix&&cur&&cur.bpm&&s.bpm){
+  let rate=1,start=s.h,wait=0,note='',dropAt=s.h,drop=false,T=quick?1.5:FADE;   // a tap on Next mixes in fast
+  if(mix&&cur&&cur.bpm&&s.bpm&&!quick){
     const now=EL[from].playbackRate,curBpm=cur.bpm*now;
     rate=[curBpm/s.bpm,curBpm/s.bpm*2,curBpm/s.bpm/2].reduce((a,b)=>Math.abs(b-1)<Math.abs(a-1)?b:a);   // allow half/double time
     if(rate<0.88||rate>1.12){note=` (${Math.round(curBpm)} → ${Math.round(s.bpm)} BPM is too far apart to match)`;rate=1}
@@ -965,7 +972,7 @@ function myLoad(i,cross){
 function fadeBegin(){
   const f=myFade;if(!f||f.t0)return;
   f.t0=performance.now();
-  seekPlay(f.to,queue[f.i],f.start);
+  seekPlay(f.to,queue[f.i],f.start);render(f.i);              // show the next song as soon as it starts
   if(!CANVOL)fadeEnd();                                       // no volume control: switch straight over
 }
 function fadeEnd(){
@@ -993,7 +1000,7 @@ function myTick(){
       vol(f.to,k<1?0.15+0.65*k:1);vol(f.from,k<0.7?1:Math.max(0,1-(k-0.7)/0.3));   // build-up rises underneath, old song drops out on the drop
       if(k>=1||now-f.t0>(f.T+4)*1000)fadeEnd();
     }else{
-      const k=Math.min(1,(now-f.t0)/(FADE*1000));
+      const k=Math.min(1,(now-f.t0)/((f.T||FADE)*1000));
       vol(f.to,k);vol(f.from,1-k);
       if(k>=1)fadeEnd();
     }
@@ -1180,7 +1187,7 @@ function cleanTitle(t){
   x=x.replace(/[([](?:[^)\]]*\b(official|lyric|lyrical|full|video|audio|4k|hd|song|from)\b[^)\]]*)[)\]]/gi,'').replace(/#\S+/g,'').replace(/\s{2,}/g,' ').trim();
   return (x||t).slice(0,90);
 }
-const NOT_SONG=/\b(teaser|promo|trailer|making of|behind the scenes|reaction|karaoke|instrumental|ringtone|status video|whatsapp status|interview|scene)\b/i;
+const NOT_SONG=/\b(teaser|promo|trailer|making of|behind the scenes|reaction|karaoke|instrumental|ringtone|status video|whatsapp status|interview|scene|nursery rhymes?|kids songs)\b/i;
 const COMPILATION=/\b(jukebox|non ?-?stop|back ?to ?back|all songs|full album|audio songs|video songs|top \d+|\d+ songs|songs collection|mashup 20\d\d)\b/i;
 const YT_LANGS=['Kannada','Hindi','Punjabi','Tamil','Telugu','Malayalam','English'];
 function wantedFor(l){const base=['Party','Romantic','Remix','Chill','Folk'];return l==='Punjabi'?['Bhangra',...base]:l==='Tamil'?['Kuthu',...base]:l==='Telugu'||l==='Kannada'?['Mass',...base]:base}
