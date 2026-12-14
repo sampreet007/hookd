@@ -35,7 +35,7 @@
 /* HOOKD — dark booth, mint-green controls.
    Idea: the player is a record sleeve with the vinyl sliding out; condensed club-flyer type. */
 :root{--bg:#0A0F0D;--bg2:#0E1512;--card:#131C18;--raise:#1A2620;--line:#23342C;--ink:#EAF4EE;--mute:#8EA89A;
-  --green:#34E38B;--green-hi:#62F0A8;--gink:#03200F;--gold:#FFB93A;--s:max(200px,min(60vw,280px))}
+  --green:#34E38B;--green-hi:#62F0A8;--gink:#03200F;--gold:#FFB93A;--s:200px}
 *{box-sizing:border-box;min-width:0}
 html{color-scheme:dark;scroll-padding-top:76px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
@@ -210,15 +210,15 @@ select:focus{border-color:var(--green);outline:none}
 .ptop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
 .ptop h2{font-size:clamp(32px,7vw,44px)}
 .deck{background:linear-gradient(180deg,var(--raise),var(--card) 46%);border:1px solid var(--line);border-radius:28px;padding:clamp(16px,3vw,26px);margin-bottom:28px}
-.booth{position:relative;width:calc(var(--s)*1.36);height:var(--s);margin:4px auto 6px;--pulse:0}
+.booth{position:relative;width:calc(var(--s)*1.36);height:var(--s);margin:24px 0 6px;--pulse:0}
 .booth::before{content:"";position:absolute;left:-4%;top:-10%;width:108%;height:120%;border-radius:50%;background:radial-gradient(closest-side,rgba(52,227,139,.26),rgba(52,227,139,.08) 70%,transparent);opacity:var(--pulse);transform:scale(calc(.88 + var(--pulse)*.16));pointer-events:none}
 .booth.down::before{background:radial-gradient(closest-side,rgba(255,185,58,.26),rgba(52,227,139,.10) 60%,transparent)}
-.beats{display:flex;gap:6px;margin:14px auto 0;max-width:calc(var(--s)*1.36);visibility:hidden}
+.beats{display:flex;gap:6px;margin:14px 0 0;max-width:calc(var(--s)*1.36);visibility:hidden}
 .beats.show{visibility:visible}
 .beats i{flex:1;height:6px;border-radius:6px;background:var(--line);transition:background .08s}
 .beats i.on{background:var(--green)}
 .beats i.on:first-child{background:var(--gold)}
-.dropin{position:absolute;left:calc(var(--s)/2);top:-16px;transform:translateX(-50%);white-space:nowrap;z-index:4;box-shadow:0 6px 16px -6px #000;padding:7px 14px;border-radius:999px;background:rgba(10,15,13,.9);border:1px solid var(--green);color:var(--green);font:800 16px/1 Manrope,sans-serif;font-variant-numeric:tabular-nums}
+.dropin{position:absolute;left:calc(var(--s)/2);top:-36px;transform:translateX(-50%);white-space:nowrap;z-index:4;box-shadow:0 6px 16px -6px #000;padding:7px 14px;border-radius:999px;background:rgba(10,15,13,.9);border:1px solid var(--green);color:var(--green);font:800 16px/1 Manrope,sans-serif;font-variant-numeric:tabular-nums}
 .dropin[hidden]{display:none}
 .dropin.hit{background:var(--green);color:var(--gink)}
 .stage{position:absolute;left:0;top:0;width:var(--s);height:var(--s);border-radius:16px;overflow:hidden;background:#0C1511;z-index:2;box-shadow:0 24px 50px -18px #000,inset 0 0 0 1px rgba(255,255,255,.06),0 0 calc(var(--pulse)*44px) calc(var(--pulse)*3px) rgba(52,227,139,calc(var(--pulse)*.6))}
