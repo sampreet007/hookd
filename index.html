@@ -266,6 +266,31 @@ select:focus{border-color:var(--green);outline:none}
 .queue .lg{margin-left:auto;font-size:12px;flex:none;text-align:right}
 @media(max-width:420px){.rec.on{transform:translateX(4%)}}
 
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.endpick{display:grid;grid-template-rows:1fr 1fr;gap:12px;height:calc(100dvh - 61px);padding:12px max(3vw,12px) calc(12px + env(safe-area-inset-bottom))}
+#scr-end{padding:0;min-height:0}
+@media (min-width:760px) and (orientation:landscape){.endpick{grid-template-rows:none;grid-template-columns:1fr 1fr}}
+.endbtn{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:8px;padding:clamp(22px,5vw,40px);border:0;border-radius:28px;text-align:left;cursor:pointer;transition:transform .12s,filter .2s}
+.endbtn:active{transform:scale(.98)}
+.endbtn:hover{filter:brightness(1.06)}
+.endbtn b{font:900 clamp(44px,12vw,84px)/.92 Anybody,sans-serif;font-stretch:62%}
+.endbtn small{font-size:16px;font-weight:700;opacity:.8}
+.endbtn .k{font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:auto;opacity:.75}
+.endbtn.recap{background:var(--gold);color:#241500}
+.endbtn.more{background:var(--green);color:var(--gink)}
+.endbtn:disabled{opacity:.5;cursor:default}
+.endmsg{position:fixed;left:12px;right:12px;bottom:calc(24px + env(safe-area-inset-bottom));z-index:40;max-width:560px;margin:0 auto;padding:14px 16px;border-radius:16px;background:var(--raise);border:1px solid var(--line);font-size:14px;text-align:center}
+.endmsg:empty{display:none}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:22px 0}
+.stats div{padding:16px 14px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.stats b{display:block;font:900 clamp(34px,9vw,48px)/1 Anybody,sans-serif;font-stretch:62%;color:var(--gold)}
+.stats small{color:var(--mute);font-size:13px;font-weight:700}
+.recaplist{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:8px}
+.recaplist li{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.recaplist .n{color:var(--green);font-weight:800;min-width:1.6em}
+.recaplist small{display:block;color:var(--mute);font-size:13px}
+.recapact{display:flex;gap:10px;flex-wrap:wrap;padding-bottom:32px}
+.recapact .btn{flex:1}
 .credit{padding:28px 0 calc(28px + env(safe-area-inset-bottom));border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 .credit b{color:var(--ink);font-weight:800}
 body.mini-on .credit{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
@@ -406,6 +431,23 @@ body.mini-on .credit{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
     <ol class="queue" id="queue"></ol>
   </section>
 </div></section>
+<!-- 6. The set is over: two big choices -->
+<section class="screen" id="scr-end" aria-labelledby="h-end">
+  <h2 id="h-end" tabindex="-1" class="sr">Set finished</h2>
+  <div class="endpick">
+    <button type="button" class="endbtn recap" id="endRecap"><span class="k">Set finished</span><b>Set recap</b><small>See what you played, then play it again</small></button>
+    <button type="button" class="endbtn more" id="endMore"><span class="k">Not done yet?</span><b>Keep it going</b><small>Add 5 more songs with the same vibe</small></button>
+  </div>
+  <p class="endmsg" id="endMsg" role="status"></p>
+</section>
+
+<!-- 7. Recap of the set that just played -->
+<section class="screen" id="scr-recap" aria-labelledby="h-recap"><div class="col">
+  <h2 id="h-recap" tabindex="-1">That's a wrap!</h2>
+  <div class="stats"><div><b id="rcSongs">0</b><small>songs</small></div><div><b id="rcMin">0</b><small>minutes</small></div><div><b id="rcLangs">0</b><small id="rcLangsL">languages</small></div></div>
+  <ol class="recaplist" id="rcList"></ol>
+  <div class="recapact"><button type="button" class="btn go" id="rcAgain"><svg class="i" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg>Play it again</button><button type="button" class="ghost" id="rcNew">New set</button></div>
+</div></section>
 </main>
 <footer class="credit"><div class="col">HOOKD by <b>Sampreet</b></div></footer>
 
@@ -528,7 +570,7 @@ function startSet(q){
   if(!party)partyStart();
   if(mode==='my')myStopAll();
   mode='yt';
-  queue=q;fading=null;pre=null;fails=0;needTap=false;watch=null;
+  queue=q;fading=null;pre=null;fails=0;needTap=false;watch=null;played=new Set();
   P.A.stopVideo();if(rdy.B)P.B.stopVideo();act='A';
   $('idle').style.display='none';playing=true;
   $('playBtn').disabled=$('skipBtn').disabled=false;
@@ -585,7 +627,7 @@ function onErr(k,code){
     const t=(queue[idx]||{}).t;swapIn(idx,code);status(`Swapped "${t}" for another song: ${why}`);load(idx,false);
   }
 }
-let endFade=0;
+let endFade=0,played=new Set();
 function ytFadeOut(){                                          // set over: fade the last song out over ~3 s, then stop both players
   clearInterval(endFade);endFade=0;
   if(mode!=='yt'||!rdy.A)return;
@@ -597,7 +639,7 @@ function ytFadeOut(){                                          // set over: fade
     clearInterval(endFade);endFade=0;P[k].stopVideo();P[k].setVolume(100);
   },300);
 }
-function endSet(){partyEnd();ytFadeOut();$('seek').disabled=$('setStart').disabled=true;if(mode==='my')myStopAll();playing=false;idx=queue.length;$('rec').classList.remove('on');fading=null;pre=null;$('playBtn').innerHTML=IC.play;$('miniPlay').innerHTML=IC.play;$('miniT').textContent='Set finished';$('nowT').textContent='Set finished';$('nowA').textContent='Tap New set to build another';miniUI()}
+function endSet(){partyEnd();ytFadeOut();$('seek').disabled=$('setStart').disabled=true;if(mode==='my')myStopAll();playing=false;idx=queue.length;$('rec').classList.remove('on');fading=null;pre=null;$('playBtn').innerHTML=IC.play;$('miniPlay').innerHTML=IC.play;$('miniT').textContent='Set finished';$('nowT').textContent='Set finished';$('nowA').textContent='Tap New set to build another';miniUI();if(route==='play')go('end')}
 
 setInterval(()=>{
   if(mode!=='yt'||!playing||idx<0)return;
@@ -636,6 +678,7 @@ $('skipBtn').addEventListener('click',()=>{if(mode==='my'){if(playing&&!myFading
 
 function render(){
   const s=queue[idx];if(!s)return;
+  played.add(s);
   $('seek').disabled=$('setStart').disabled=false;
   const sub=`${s.a} · ${s.lang}${s.g?' · '+s.g:''}`;$('nowT').textContent=s.t;$('nowA').textContent=sub;
   $('playBtn').innerHTML=playing?IC.pause:IC.play;$('miniPlay').innerHTML=$('playBtn').innerHTML;$('miniT').textContent=s.t;$('miniA').dataset.sub=sub;if(!$('miniA').classList.contains('dropping'))$('miniA').textContent=sub;$('rec').classList.toggle('on',playing);$('playBtn').setAttribute('aria-label',playing?'Pause':'Play');
@@ -888,7 +931,7 @@ function mySet(q){
 function runSet(q,label){
   if(!q.length){status('No songs in this set.');return}
   if(rdy.A)P.A.stopVideo();if(rdy.B)P.B.stopVideo();
-  partyEnd();myStopAll();mode='my';queue=q;idx=-1;fading=null;pre=null;playing=true;myAct='A';
+  partyEnd();myStopAll();mode='my';queue=q;idx=-1;played=new Set();fading=null;pre=null;playing=true;myAct='A';
   vol('A',1);vol('B',0);
   $('idle').style.display='';$('idleText').textContent=label;show('none');
   $('playBtn').disabled=$('skipBtn').disabled=false;
@@ -1071,7 +1114,7 @@ curveUI();
    Step screens: start → language → genre → your set → player
    ====================================================================== */
 const YT_KEY='';   // no key on the public site: songs come from the nightly catalogue (catalog.json)                                     // YouTube Data API key, limited to this website in Google Cloud
-const SCREENS=['start','lang','genre','artist','set','play'];
+const SCREENS=['start','lang','genre','artist','set','play','end','recap'];
 const GENRES=['Party','Mass','Kuthu','Bhangra','Hip-hop','Romantic','Remix','Folk','Chill','Devotional'],SOUND=['Fast & loud','Groove','Slow & soft'];
 const ICX='<svg class="i" viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z"/></svg>';
 const ICU='<svg class="i" viewBox="0 0 24 24"><path d="M12 5 5 12l1.4 1.4 4.6-4.6V19h2V8.8l4.6 4.6L19 12z"/></svg>',ICD='<svg class="i" viewBox="0 0 24 24"><path d="m12 19 7-7-1.4-1.4-4.6 4.6V5h-2v10.2l-4.6-4.6L5 12z"/></svg>';
@@ -1087,19 +1130,22 @@ function showScreen(r){
   if(!SCREENS.includes(r))r='start';
   if(['lang','genre','artist','set'].includes(r)&&!POOL.length)r='start';
   if(r==='play'&&!queue.length&&!pending&&!SET.length)r=POOL.length?'set':'start';
+  if((r==='end'||r==='recap')&&!queue.length)r=POOL.length?'set':'start';
   if(location.hash!=='#'+r){location.replace('#'+r);return}
   const prev=route;route=r;
   if(prev==='play'&&r!=='play'&&mode==='yt'&&playing){$('playBtn').click();ytAway=true}   // YouTube can't play hidden: pause while you're away
   document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='scr-'+r));
   const step=SCREENS.indexOf(r);
   $('backBtn').hidden=r==='start';
-  $('steps').hidden=r==='start'||r==='play';$('spacer').hidden=!$('steps').hidden;
+  $('steps').hidden=['start','play','end','recap'].includes(r);$('spacer').hidden=!$('steps').hidden;
   [...$('steps').children].forEach((d,i)=>d.classList.toggle('on',i<step));
   if(r==='start')renderStart();
   if(r==='lang')renderLang();
   if(r==='genre')renderGenre();
   if(r==='artist')renderArtist();
   if(r==='set'){if(!SET.length)makeSet();renderSet()}
+  if(r==='end')$('endMsg').textContent='';
+  if(r==='recap')renderRecap();
   if(r==='play'&&ytAway){ytAway=false;if(mode==='yt'&&!playing&&idx>=0&&idx<queue.length)$('playBtn').click()}
   window.scrollTo(0,0);
   const h=document.querySelector('#scr-'+r+' h1, #scr-'+r+' h2');if(h&&prev)h.focus({preventScroll:true});
@@ -1501,6 +1547,36 @@ $('playSet').addEventListener('click',()=>{
   else{go('play');startSet(SET.slice())}                       // show the player first: phones won't start a hidden video
 });
 $('newSet').addEventListener('click',()=>go(POOL.length?'lang':'start'));
+
+/* ---------- End of the set: recap, or keep it going with 5 more songs ---------- */
+function moreSongs(n){                                         // same picks first, then the same languages, then anything left
+  const used=new Set(queue.map(keyOfSong)),bad=SRC==='my'?new Set():badSet(),ok=x=>!used.has(keyOfSong(x))&&!(x.v&&bad.has(x.v)),out=[];
+  for(const list of [matches(),POOL.filter(x=>selLangs.has(x.lang)),POOL])
+    for(const x of shuffle(list.filter(ok))){if(out.length>=n)return out;used.add(keyOfSong(x));out.push(x)}
+  return out;
+}
+$('endMore').addEventListener('click',()=>{
+  const more=moreSongs(5);
+  if(!more.length){$('endMsg').textContent='No more songs left for your picks. Tap Set recap, or build a new set.';return}
+  const i=queue.length;queue.push(...more);
+  go('play');playing=true;
+  if(mode==='my'){ensureAudio();myLoad(i,false)}
+  else{clearInterval(endFade);endFade=0;fading=null;pre=null;fails=0;needTap=false;load(i,false)}
+  $('playBtn').innerHTML=IC.pause;
+});
+$('endRecap').addEventListener('click',()=>go('recap'));
+function renderRecap(){
+  const list=queue.filter(s=>played.has(s)),songs=list.length?list:queue,langs=[...new Set(songs.map(s=>s.lang))],secs=songs.reduce((a,s)=>a+playTime(s),0);
+  $('rcSongs').textContent=songs.length;$('rcMin').textContent=Math.max(1,Math.round(secs/60));
+  $('rcLangs').textContent=langs.length;$('rcLangsL').textContent=langs.length===1?langs[0]:'languages';
+  $('rcList').innerHTML=songs.map((s,i)=>`<li><span class="n">${i+1}</span><div><b>${esc(s.t)}</b><small>${esc(s.a)} · ${esc(s.lang)}${s.g?' · '+esc(s.g):''}</small></div></li>`).join('');
+}
+$('rcAgain').addEventListener('click',()=>{
+  const q=queue.filter(s=>played.has(s));const again=(q.length?q:queue).slice();stayIdx=-1;
+  if(mode==='my'){mySet(again);go('play')}
+  else{go('play');startSet(again)}
+});
+$('rcNew').addEventListener('click',()=>go(POOL.length?'lang':'start'));
 
 /* ---------- Share: the phone's share menu (WhatsApp included), or WhatsApp directly ---------- */
 const SHARE_URL='https://sampreet007.github.io/hookd/';
