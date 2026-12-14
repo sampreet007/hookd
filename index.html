@@ -1171,11 +1171,12 @@ function guessLang(o){
   if(LWORD.English.test(all)||a==='en')return 'English';
   return 'Other';
 }
-const GRULES=[['Devotional',/\b(devotional|bhajans?|aarti|bhakti|bhakthi|mantra|stotram?|yesu|yesuve|jesus|worship|ayyappa|sai baba|haji ali)\b/i],['Remix',/\b(remix|mashup|dj|club mix|edm)\b/i],
-  ['Chill',/\b(lofi|lo-fi|lo fi|slowed|reverb|unplugged|acoustic|sad)\b/i],['Folk',/\b(folk|janapada|jaanapada|lavani|garba|dandiya|bihu)\b/i],
-  ['Kuthu',/\b(kuthu|gaana)\b/i],['Bhangra',/\b(bhangra|dhol|giddha)\b/i],['Hip-hop',/\b(rap|hip ?-?hop)\b/i],['Mass',/\b(mass|bgm|whistle|theme song)\b/i],
+const GRULES=[['Devotional',/\b(devotional|bhajans?|aarti|bhakti|bhakthi|mantra|stotram?|yesu|yesuve|jesus|worship|ayyappa|sai baba|haji ali)\b/i],['Chill',/\b(lofi|lo-fi|lo fi|slowed|reverb)\b/i],   // a lofi or slowed remix is still a chill song
+  ['Remix',/\b(remix|remixed|mashup|club mix|recreated|recreation|(?:dj|dance|club|party|retro|bass|trance|circuit) (?:remix|mix)|dj(?: \w+){0,2} (?:songs?|remix|mix|version|beats?|janapada)|bass boosted|edm (?:mix|version))\b|ಡಿಜೆ/i],   // not a bare "dj": producers are credited as "DJ Flow", "Dj Yogii"
+  ['Chill',/\b(unplugged|acoustic|sad)\b/i],['Folk',/\b(folk|janapada|jaanapada|lavani|garba|dandiya|bihu)\b/i],
+  ['Kuthu',/\b(kuthu|gaana)\b/i],['Bhangra',/\b(bhangra|dhol|giddha)\b/i],['Hip-hop',/\b(rap|hip ?-?hop)\b/i],['Mass',/\b(mass|theme song)\b/i],
   ['Romantic',/\b(romantic|love|ishq|pyaa?r|prema|preethi|kadhal|melody|duet)\b/i],['Party',/\b(party|dance|item song|club|dhamaka|naach|thumka|wedding|sangeet)\b/i]];
-function guessGenre(text){for(const [g,re] of GRULES)if(re.test(text))return g;return 'Other'}
+function guessGenre(text){text=String(text).replace(/\bhip ?-?hop tamizha\b/gi,' ');for(const [g,re] of GRULES)if(re.test(text))return g;return 'Other'}   // a composer's name, not his songs' genre
 function learnGenre(o){                                       // a video's own genre: its title and tags first, then its description (opening lines and hashtags). 'Other' = unknown
   const g=guessGenre([o.title||'',(o.tags||[]).join(' ')].join(' '));if(g!=='Other')return g;
   const d=String(o.desc||'');return guessGenre(d.slice(0,500)+' '+(d.match(/#\w+/g)||[]).map(h=>h.slice(1).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/(song|songs|music|video|mix|vibes)$/i,' $1')).join(' '));
@@ -1187,7 +1188,7 @@ function cleanTitle(t){
   x=x.replace(/[([](?:[^)\]]*\b(official|lyric|lyrical|full|video|audio|4k|hd|song|from)\b[^)\]]*)[)\]]/gi,'').replace(/#\S+/g,'').replace(/\s{2,}/g,' ').trim();
   return (x||t).slice(0,90);
 }
-const NOT_SONG=/\b(teaser|promo|trailer|making of|behind the scenes|reaction|karaoke|instrumental|ringtone|status video|whatsapp status|interview|scene|nursery rhymes?|kids songs)\b/i;
+const NOT_SONG=/\b(teaser|promo|trailer|making of|behind the scenes|reaction|karaoke|instrumental|ringtone|status video|whatsapp status|interview|scene|nursery rhymes?|kids songs|bgm|glimpse|album preview|song announcement|intro theme|dance performance|prank call|ost\s*-?\s*vol(?:ume)?)\b/i;
 const COMPILATION=/\b(jukebox|non ?-?stop|back ?to ?back|all songs|full album|audio songs|video songs|top \d+|\d+ songs|songs collection|mashup 20\d\d)\b/i;
 const YT_LANGS=['Kannada','Hindi','Punjabi','Tamil','Telugu','Malayalam','English'];
 function wantedFor(l){const base=['Party','Romantic','Remix','Chill','Folk'];return l==='Punjabi'?['Bhangra',...base]:l==='Tamil'?['Kuthu',...base]:l==='Telugu'||l==='Kannada'?['Mass',...base]:base}
