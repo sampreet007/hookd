@@ -585,7 +585,19 @@ function onErr(k,code){
     const t=(queue[idx]||{}).t;swapIn(idx,code);status(`Swapped "${t}" for another song: ${why}`);load(idx,false);
   }
 }
-function endSet(){partyEnd();$('seek').disabled=$('setStart').disabled=true;if(mode==='my')myStopAll();playing=false;idx=queue.length;$('rec').classList.remove('on');fading=null;pre=null;$('playBtn').innerHTML=IC.play;$('miniPlay').innerHTML=IC.play;$('miniT').textContent='Set finished';$('nowT').textContent='Set finished';$('nowA').textContent='Tap New set to build another';miniUI()}
+let endFade=0;
+function ytFadeOut(){                                          // set over: fade the last song out over ~3 s, then stop both players
+  clearInterval(endFade);endFade=0;
+  if(mode!=='yt'||!rdy.A)return;
+  const k=act,o=other();let v=100;
+  if(rdy[o])P[o].stopVideo();
+  endFade=setInterval(()=>{
+    if(playing){clearInterval(endFade);endFade=0;return}          // a new set started: leave its players alone
+    v-=10;if(v>0){P[k].setVolume(v);return}
+    clearInterval(endFade);endFade=0;P[k].stopVideo();P[k].setVolume(100);
+  },300);
+}
+function endSet(){partyEnd();ytFadeOut();$('seek').disabled=$('setStart').disabled=true;if(mode==='my')myStopAll();playing=false;idx=queue.length;$('rec').classList.remove('on');fading=null;pre=null;$('playBtn').innerHTML=IC.play;$('miniPlay').innerHTML=IC.play;$('miniT').textContent='Set finished';$('nowT').textContent='Set finished';$('nowA').textContent='Tap New set to build another';miniUI()}
 
 setInterval(()=>{
   if(mode!=='yt'||!playing||idx<0)return;
