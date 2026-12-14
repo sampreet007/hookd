@@ -1174,12 +1174,13 @@ function guessLang(o){
 const GRULES=[['Devotional',/\b(devotional|bhajans?|aarti|bhakti|bhakthi|mantra|stotram?|yesu|yesuve|jesus|worship|ayyappa|sai baba|haji ali)\b/i],['Chill',/\b(lofi|lo-fi|lo fi|slowed|reverb)\b/i],   // a lofi or slowed remix is still a chill song
   ['Remix',/\b(remix|remixed|mashup|club mix|recreated|recreation|(?:dj|dance|club|party|retro|bass|trance|circuit) (?:remix|mix)|dj(?: \w+){0,2} (?:songs?|remix|mix|version|beats?|janapada)|bass boosted|edm (?:mix|version))\b|ಡಿಜೆ/i],   // not a bare "dj": producers are credited as "DJ Flow", "Dj Yogii"
   ['Chill',/\b(unplugged|acoustic|sad)\b/i],['Folk',/\b(folk|janapada|jaanapada|lavani|garba|dandiya|bihu)\b/i],
-  ['Kuthu',/\b(kuthu|gaana)\b/i],['Bhangra',/\b(bhangra|dhol|giddha)\b/i],['Hip-hop',/\b(rap|hip ?-?hop)\b/i],['Mass',/\b(mass|theme song)\b/i],
+  ['Kuthu',/\b(kuthu|gaana)\b/i],['Bhangra',/\b(bhangra|dhol|giddha)\b/i],['Hip-hop',/\b(rap|hip ?-?hop)\b/i],['Mass',/\b(mass|bgm|whistle|theme song)\b/i],
   ['Romantic',/\b(romantic|love|ishq|pyaa?r|prema|preethi|kadhal|melody|duet)\b/i],['Party',/\b(party|dance|item song|club|dhamaka|naach|thumka|wedding|sangeet)\b/i]];
-function guessGenre(text){text=String(text).replace(/\bhip ?-?hop tamizha\b/gi,' ');for(const [g,re] of GRULES)if(re.test(text))return g;return 'Other'}   // a composer's name, not his songs' genre
+function guessGenre(text,skip){text=String(text).replace(/\bhip ?-?hop tamizha\b/gi,' ');for(const [g,re] of GRULES)if(g!==skip&&re.test(text))return g;return 'Other'}   // a composer's name, not his songs' genre
 function learnGenre(o){                                       // a video's own genre: its title and tags first, then its description (opening lines and hashtags). 'Other' = unknown
-  const g=guessGenre([o.title||'',(o.tags||[]).join(' ')].join(' '));if(g!=='Other')return g;
-  const d=String(o.desc||'');return guessGenre(d.slice(0,500)+' '+(d.match(/#\w+/g)||[]).map(h=>h.slice(1).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/(song|songs|music|video|mix|vibes)$/i,' $1')).join(' '));
+  const t=guessGenre(o.title||'');if(t!=='Other')return t;     // the title first; a remix always says so in its title,
+  const g=guessGenre((o.tags||[]).join(' '),'Remix');if(g!=='Other')return g;   // so tags and descriptions (labels add "remix" to everything) can't make one
+  const d=String(o.desc||'');return guessGenre(d.slice(0,500)+' '+(d.match(/#\w+/g)||[]).map(h=>h.slice(1).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/(song|songs|music|video|mix|vibes)$/i,' $1')).join(' '),'Remix');
 }
 
 const isoSec=t=>{const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(t||'');return m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0};
