@@ -12,6 +12,10 @@ on:
         description: Only read music label channels (keeps the searched songs)
         type: boolean
         default: false
+      titles_only:
+        description: Only fetch full song titles (no quota used)
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency: catalog
@@ -30,6 +34,7 @@ jobs:
           YT_SERVER_KEY: ${{ secrets.YT_SERVER_KEY }}
           ARTISTS_ONLY: ${{ inputs.artists_only }}
           LABELS_ONLY: ${{ inputs.labels_only }}
+          TITLES_ONLY: ${{ inputs.titles_only }}
       - name: Save the catalogue
         run: |
           git config user.name "hookd-catalog"

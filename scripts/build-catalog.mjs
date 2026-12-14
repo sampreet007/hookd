@@ -5,12 +5,13 @@ import {readFile,writeFile} from 'node:fs/promises';
 
 const KEY=process.env.YT_SERVER_KEY;
 const API=process.env.YT_API_BASE||'https://www.googleapis.com/youtube/v3';
+const OEMBED=process.env.YT_OEMBED||'https://www.youtube.com/oembed';
 if(!KEY){console.error('YT_SERVER_KEY is not set. Add it under Settings → Secrets and variables → Actions.');process.exit(1)}
 
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const m=/SHARED-DETECT-START[^\n]*\n([\s\S]*?)\/\* ==== SHARED-DETECT-END/.exec(html);
 if(!m)throw new Error('Shared song rules not found in index.html');
-const R=new Function(m[1]+'\nreturn {YT_LANGS,ytGenres,ytWords,pickSong,tidySong,ACODE,ARTISTS,artistWords,guessLang};')();
+const R=new Function(m[1]+'\nreturn {YT_LANGS,ytGenres,ytWords,pickSong,tidySong,shortTitle,ACODE,ARTISTS,artistWords,guessLang};')();
 
 let units=0;                                                      // YouTube quota used tonight: a search costs 100, anything else 1 (10,000 a day)
 async function yt(path,params){
@@ -23,6 +24,7 @@ async function yt(path,params){
 
 const ARTISTS_ONLY=process.env.ARTISTS_ONLY==='true';            // a manual run that only searches for artists, keeping the genre songs
 const LABELS_ONLY=process.env.LABELS_ONLY==='true';              // a manual run that only reads label channels (cheap), keeping the searched songs
+const TITLES_ONLY=process.env.TITLES_ONLY==='true';              // a manual run that only fetches full titles for songs saved without one (no quota used)
 const ARTIST_BUDGET=+process.env.ARTIST_BUDGET||35;              // artist searches a night (100 quota units each); the rest wait for the next nights
 const KEEP=+process.env.KEEP_PER_LIST||400;                     // songs kept per language+genre (and per artist), most viewed first
 const UNIT_BUDGET=+process.env.UNIT_BUDGET||9800;               // stop reading label channels before this much quota is used
@@ -46,14 +48,25 @@ async function search(q,l,g){
   const v=ids.length?await yt('videos',{part:'snippet,contentDetails,status,statistics',id:ids.join(','),maxResults:50}):{items:[]};
   return (v.items||[]).map(x=>song(x,l,g)).filter(Boolean);
 }
-function song(x,l,g){                                            // one YouTube video → {v,t,a,d,g,n} (n = views), or null
+function song(x,l,g){                                            // one YouTube video → {v,t,f,a,d,g,n} (t = song name, f = full YouTube title, n = views), or null
   const s=R.pickSong(x,{lang:l,g}),t=s&&R.tidySong(s,l,s.g);
-  return t&&{v:t.v,t:t.t,a:t.a,d:t.d,g:t.g,n:+((x.statistics||{}).viewCount)||0};
+  return t&&{v:t.v,t:t.t,...(t.f?{f:t.f}:{}),a:t.a,d:t.d,g:t.g,n:+((x.statistics||{}).viewCount)||0};
 }
 const fresh=new Set();                                          // videos YouTube returned tonight (known alive)
+function withTitle(x,raw){if(!raw)return x;const t=R.shortTitle(raw),{f,...y}=x;return {...y,t,...(t!==raw?{f:raw}:{})}}
 function grow(now,before){                                     // tonight's songs first, then every earlier one not found again, each video once
   for(const x of now)fresh.add(x.v);
   const seen=new Set();return [...now,...(before||[])].filter(x=>!seen.has(x.v)&&seen.add(x.v));
+}
+if(TITLES_ONLY){                                                 // full titles from YouTube's oEmbed (no key, no quota), then the song names are worked out again
+  const all=[...Object.values(old.songs||{}),...Object.values(old.artists||{})].flat(),need=[...new Set(all.filter(x=>!x.f).map(x=>x.v))],full=new Map();let i=0;
+  await Promise.all(Array.from({length:8},async()=>{while(i<need.length){const v=need[i++];
+    try{const r=await fetch(OEMBED+'?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+v));if(r.ok){const j=await r.json();if(j.title)full.set(v,j.title)}}catch(e){}}}));
+  const fix=(x,l)=>{const raw=full.get(x.v)||x.f;if(!raw)return x;const t=R.shortTitle(raw);const{f,...y}=x;return {...y,t,...(t!==raw?{f:raw}:{})}};
+  for(const o of ['songs','artists'])for(const k in old[o]||{})old[o][k]=old[o][k].map(x=>fix(x,k.split('|')[0]));
+  old.at=new Date().toISOString();
+  console.log(`full titles: ${full.size} of ${need.length} songs`);
+  await writeFile(new URL('../catalog.json',import.meta.url),JSON.stringify(old));process.exit(0);
 }
 if(ARTISTS_ONLY||LABELS_ONLY)Object.assign(out.songs,old.songs);
 else for(const l of R.YT_LANGS)for(const g of R.ytGenres(l)){
@@ -134,18 +147,18 @@ if(!ARTISTS_ONLY&&!stop){
   for(const k in found){const l=k.split('|')[0];if(R.ytGenres(l).includes(k.split('|')[1]))out.songs[k]=grow(found[k],out.songs[k])}
   log.push(`labels: ${labelSongs} songs with a genre, ${unsorted} left out with no clear genre, ${units-before} quota units`);
 }
-// drop earlier songs whose video was deleted, made private or blocked from other sites (1 quota unit per 50 videos)
+// drop earlier songs whose video was deleted, made private or blocked from other sites, and refresh their full titles (1 quota unit per 50 videos)
 if(!stop&&!ARTISTS_ONLY){
   const lists=[...Object.values(out.songs),...Object.values(out.artists)];
-  var views=new Map();
+  var views=new Map(),titles=new Map();
   const check=[...new Set(lists.flat().map(x=>x.v))].filter(v=>!fresh.has(v)),gone=new Set();
   try{
     for(let i=0;i<check.length;i+=50){
-      const ids=check.slice(i,i+50),r=await yt('videos',{part:'status,statistics',id:ids.join(','),maxResults:50}),ok=new Set();
-      for(const x of r.items||[])if(x.status.embeddable!==false&&x.status.privacyStatus!=='private'){ok.add(x.id);views.set(x.id,+((x.statistics||{}).viewCount)||0)}
+      const ids=check.slice(i,i+50),r=await yt('videos',{part:'snippet,status,statistics',id:ids.join(','),maxResults:50}),ok=new Set();
+      for(const x of r.items||[])if(x.status.embeddable!==false&&x.status.privacyStatus!=='private'){ok.add(x.id);views.set(x.id,+((x.statistics||{}).viewCount)||0);if(x.snippet&&x.snippet.title)titles.set(x.id,x.snippet.title)}
       for(const v of ids)if(!ok.has(v))gone.add(v);
     }
-    for(const o of [out.songs,out.artists])for(const k in o)o[k]=o[k].filter(x=>!gone.has(x.v)).map(x=>views.has(x.v)?{...x,n:views.get(x.v)}:x);
+    for(const o of [out.songs,out.artists])for(const k in o)o[k]=o[k].filter(x=>!gone.has(x.v)).map(x=>views.has(x.v)?{...withTitle(x,titles.get(x.v)),n:views.get(x.v)}:x);
     log.push(`checked ${check.length} earlier songs, removed ${gone.size}`);
   }catch(e){log.push(`check of earlier songs failed, kept them (${e.message})`)}
 }
