@@ -570,7 +570,7 @@ function startSet(q){
   if(!party)partyStart();
   if(mode==='my')myStopAll();
   mode='yt';
-  queue=q;fading=null;pre=null;fails=0;needTap=false;watch=null;played=new Set();
+  queue=q;fading=null;pre=null;fails=0;needTap=false;watch=null;played=new Set();capLen=0;
   P.A.stopVideo();if(rdy.B)P.B.stopVideo();act='A';
   $('idle').style.display='none';playing=true;
   $('playBtn').disabled=$('skipBtn').disabled=false;
@@ -627,7 +627,7 @@ function onErr(k,code){
     const t=(queue[idx]||{}).t;swapIn(idx,code);status(`Swapped "${t}" for another song: ${why}`);load(idx,false);
   }
 }
-let endFade=0,played=new Set();
+let endFade=0,played=new Set(),capLen=0;   // capLen: a Keep it going batch ends here, even with Stay in this genre on
 function ytFadeOut(){                                          // set over: fade the last song out over ~3 s, then stop both players
   clearInterval(endFade);endFade=0;
   if(mode!=='yt'||!rdy.A)return;
@@ -931,7 +931,7 @@ function mySet(q){
 function runSet(q,label){
   if(!q.length){status('No songs in this set.');return}
   if(rdy.A)P.A.stopVideo();if(rdy.B)P.B.stopVideo();
-  partyEnd();myStopAll();mode='my';queue=q;idx=-1;played=new Set();fading=null;pre=null;playing=true;myAct='A';
+  partyEnd();myStopAll();mode='my';queue=q;idx=-1;played=new Set();capLen=0;fading=null;pre=null;playing=true;myAct='A';
   vol('A',1);vol('B',0);
   $('idle').style.display='';$('idleText').textContent=label;show('none');
   $('playBtn').disabled=$('skipBtn').disabled=false;
@@ -1558,7 +1558,7 @@ function moreSongs(n){                                         // same picks fir
 $('endMore').addEventListener('click',()=>{
   const more=moreSongs(5);
   if(!more.length){$('endMsg').textContent='No more songs left for your picks. Tap Set recap, or build a new set.';return}
-  const i=queue.length;queue.push(...more);
+  const i=queue.length;queue.push(...more);capLen=queue.length;
   go('play');playing=true;
   if(mode==='my'){ensureAudio();myLoad(i,false)}
   else{clearInterval(endFade);endFade=0;fading=null;pre=null;fails=0;needTap=false;load(i,false)}
@@ -1600,11 +1600,11 @@ function stayFill(){                                           // keeps the song
   const cur=queue[idx];if(!stay||!cur)return;
   const lock=mode==='my'?(myFade?myFade.i:idx):(fading?fading.i:idx);
   const keep=queue.slice(0,lock+1),up=queue.slice(lock+1),same=s=>s.g===cur.g&&s.lang===cur.lang;
-  const next=up.filter(same),used=new Set(queue.map(keyOfSong));
-  const add=list=>{for(const s of shuffle(list))if(next.length<4&&!used.has(keyOfSong(s))){next.push(s);used.add(keyOfSong(s))}};
+  const room=capLen?Math.max(0,capLen-lock-1):4,next=up.filter(same).slice(0,room),used=new Set(queue.map(keyOfSong));
+  const add=list=>{for(const s of shuffle(list))if(next.length<room&&!used.has(keyOfSong(s))){next.push(s);used.add(keyOfSong(s))}};
   add(POOL.filter(same));
-  if(next.length<2){add(POOL.filter(s=>s.lang===cur.lang&&s.g!==cur.g));if(next.length)status(`Few ${cur.g} songs left: carrying on with other ${cur.lang} songs.`)}
-  if(next.length<2){const again=keep.filter(s=>same(s)&&s!==cur);for(const s of again)if(next.length<4&&!next.includes(s))next.push(s)}   // repeat the oldest ones
+  if(next.length<Math.min(2,room)){add(POOL.filter(s=>s.lang===cur.lang&&s.g!==cur.g));if(next.length)status(`Few ${cur.g} songs left: carrying on with other ${cur.lang} songs.`)}
+  if(next.length<Math.min(2,room)){const again=keep.filter(s=>same(s)&&s!==cur);for(const s of again)if(next.length<room&&!next.includes(s))next.push(s)}   // repeat the oldest ones
   if(next.length===up.length&&next.every((s,i)=>s===up[i]))return;
   queue=[...keep,...next];
   if(pre&&pre.i>lock&&(!queue[pre.i]||queue[pre.i].v!==pre.v))pre=null;
