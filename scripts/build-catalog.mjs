@@ -123,7 +123,9 @@ if(!ARTISTS_ONLY&&!stop){
         if(round===0){if(lab[x.h].next===undefined)lab[x.h].next=next;if(!next)lab[x.h].done=true}
         else{lab[x.h].next=next;if(!next)lab[x.h].done=true}
       }catch(e){
-        log.push(`#${x.h}: failed (${e.message})`);if(lab[x.h]&&round>0)delete lab[x.h].next;   // a stale page token starts over next night
+        log.push(`#${x.h}: failed (${e.message})`);
+        if(/playlistNotFound/.test(e.why||e.message))lab[x.h]={u:'',tried:Date.now()};   // uploads list gone: look the channel up again in a week
+        else if(lab[x.h]&&round>0)delete lab[x.h].next;           // a stale page token starts over next night
         if(/quota|dailyLimit|rateLimit|keyInvalid|API_KEY|forbidden|accessNotConfigured/i.test(e.why||e.message))stop=true;
       }
     }
