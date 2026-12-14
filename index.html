@@ -1189,7 +1189,8 @@ function cleanTitle(t){
   x=x.replace(/[([](?:[^)\]]*\b(official|lyric|lyrical|full|video|audio|4k|hd|song|from)\b[^)\]]*)[)\]]/gi,'').replace(/#\S+/g,'').replace(/\s{2,}/g,' ').trim();
   return (x||t).slice(0,90);
 }
-const NOT_SONG=/\b(teaser|promo|trailer|making of|behind the scenes|reaction|karaoke|instrumental|ringtone|status video|whatsapp status|interview|scene|nursery rhymes?|kids songs|bgm|glimpse|album preview|song announcement|intro theme|dance performance|prank call|ost\s*-?\s*vol(?:ume)?)\b/i;
+const NOT_SONG=/\b(teaser|promo|trailer|making of|behind the scenes|reaction|karaoke|instrumental|ringtone|status video|whatsapp status|interview|scene|nursery rhymes?|kids songs|bgm|glimpse|album preview|song announcement|intro theme|dance performance|prank call|ost\s*-?\s*vol(?:ume)?|dance cover|travelogue|song making|making video|for kids|kids dance|baby dance|pre[- ]?release)\b/i;
+const LNAMED=/\((kannada|hindi|punjabi|tamil|telugu|malayalam)\)|\b(kannada|hindi|punjabi|tamil|telugu|malayalam)\s+(?:version|video song|lyrical|lyric|song|full video|title track|audio)/gi;   // "Namaami Namaami Hindi Video Song", "Ranjithame (Hindi)"
 const COMPILATION=/\b(jukebox|non ?-?stop|back ?to ?back|all songs|full album|audio songs|video songs|top \d+|\d+ songs|songs collection|mashup 20\d\d)\b/i;
 const YT_LANGS=['Kannada','Hindi','Punjabi','Tamil','Telugu','Malayalam','English'];
 function wantedFor(l){const base=['Party','Romantic','Remix','Chill','Folk'];return l==='Punjabi'?['Bhangra',...base]:l==='Tamil'?['Kuthu',...base]:l==='Telugu'||l==='Kannada'?['Mass',...base]:base}
@@ -1279,6 +1280,8 @@ function tidyCase(s){
 function tidySong(x,l,g){                                       // title-only check, also run on saved catalogues: drops non-songs and devotional songs
   const f=x.f||x.t;                                            // f = the full YouTube title (kept for matching singers), t = just the song name shown
   if(COMPILATION.test(f)||NOT_SONG.test(f))return null;
+  const named=[...f.matchAll(LNAMED)].map(m=>(m[1]||m[2]).toLowerCase());
+  if(l!=='English'&&named.length&&!named.includes(String(l).toLowerCase()))return null;   // the dubbed version for another language
   x={...x,t:x.f?x.t:shortTitle(cleanTitle(f),l)};             // the nightly job already worked out t when it saved f
   if(l==='English'){const gl=guessLang({title:f,channel:x.a});if(INDIC.test(f)||gl!=='English'&&gl!=='Other')return null}
   return guessGenre(f)==='Devotional'?null:x;                  // devotional songs are left out (no Devotional genre)
