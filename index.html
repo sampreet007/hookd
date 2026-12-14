@@ -1171,7 +1171,7 @@ function guessLang(o){
   if(LWORD.English.test(all)||a==='en')return 'English';
   return 'Other';
 }
-const GRULES=[['Devotional',/\b(devotional|bhajans?|aarti|bhakti|bhakthi|mantra|stotram?|yesu|yesuve|jesus|worship|ayyappa|sai baba|haji ali)\b/i],['Chill',/\b(lofi|lo-fi|lo fi|slowed|reverb)\b/i],   // a lofi or slowed remix is still a chill song
+const GRULES=[['Devotional',/\b(devotional|bhajans?|aarti|bhakti|bhakthi|mantra|stotram?|yesu|yesuve|jesus|worship|ayyappa|sai baba|haji ali|holy mass|christian)\b/i],['Chill',/\b(lofi|lo-fi|lo fi|slowed|reverb)\b/i],   // a lofi or slowed remix is still a chill song
   ['Remix',/\b(remix|remixed|mashup|club mix|recreated|recreation|(?:dj|dance|club|party|retro|bass|trance|circuit) (?:remix|mix)|dj(?: \w+){0,2} (?:songs?|remix|mix|version|beats?|janapada)|bass boosted|edm (?:mix|version))\b|ಡಿಜೆ/i],   // not a bare "dj": producers are credited as "DJ Flow", "Dj Yogii"
   ['Chill',/\b(unplugged|acoustic|sad)\b/i],['Folk',/\b(folk|janapada|jaanapada|lavani|garba|dandiya|bihu)\b/i],
   ['Kuthu',/\b(kuthu|gaana)\b/i],['Bhangra',/\b(bhangra|dhol|giddha)\b/i],['Hip-hop',/\b(rap|hip ?-?hop)\b/i],['Mass',/\b(mass|bgm|whistle|theme song)\b/i],
