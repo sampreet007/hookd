@@ -11,7 +11,7 @@ if(!KEY){console.error('YT_SERVER_KEY is not set. Add it under Settings → Secr
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const m=/SHARED-DETECT-START[^\n]*\n([\s\S]*?)\/\* ==== SHARED-DETECT-END/.exec(html);
 if(!m)throw new Error('Shared song rules not found in index.html');
-const R=new Function(m[1]+'\nreturn {YT_LANGS,ytGenres,ytWords,pickSong,tidySong,shortTitle,ACODE,ARTISTS,artistWords,guessLang,learnGenre,langGenre};')();
+const R=new Function(m[1]+'\nreturn {YT_LANGS,ytGenres,ytWords,pickSong,tidySong,shortTitle,ACODE,ARTISTS,artistWords,guessLang,learnGenre,langGenre,isoSec};')();
 
 let units=0;                                                      // YouTube quota used tonight: a search costs 100, anything else 1 (10,000 a day)
 async function yt(path,params){
@@ -25,7 +25,8 @@ async function yt(path,params){
 const ARTISTS_ONLY=process.env.ARTISTS_ONLY==='true';            // a manual run that only searches for artists, keeping the genre songs
 const LABELS_ONLY=process.env.LABELS_ONLY==='true';              // a manual run that only reads label channels (cheap), keeping the searched songs
 const TITLES_ONLY=process.env.TITLES_ONLY==='true';              // a manual run that only fetches full titles for songs saved without one (no quota used)
-const GENRES_ONLY=process.env.GENRES_ONLY==='true';              // a manual run that only works out every saved song's genre again (1 quota unit per 50 songs)
+const GENRES_ONLY=process.env.GENRES_ONLY==='true';
+const REREAD_LABELS=process.env.REREAD_LABELS==='true';          // a manual run that reads every label channel again from its newest upload, so skipped songs can be sorted by the AI step              // a manual run that only works out every saved song's genre again (1 quota unit per 50 songs)
 const FEW_SONGS=+process.env.FEW_SONGS||0;                       // a manual run that only searches genres with fewer songs than this (e.g. new genres), no artists or labels
 const ARTIST_BUDGET=+process.env.ARTIST_BUDGET||35;              // artist searches a night (100 quota units each); the rest wait for the next nights
 const UNIT_BUDGET=+process.env.UNIT_BUDGET||9800;               // stop reading label channels before this much quota is used
@@ -99,7 +100,8 @@ for(const x of todo){
   }
 }
 // label channels: tonight's newest uploads, then one page further back each round, until the quota budget is used
-const lab=out.labels={...(old.labels||{})},found={};let labelSongs=0,unsorted=0;
+const lab=out.labels={...(old.labels||{})},found={},skipped=[];let labelSongs=0,unsorted=0;
+if(REREAD_LABELS)for(const h in lab)if(lab[h].u){delete lab[h].next;delete lab[h].done}
 async function labelPage(h,l,tok){
   if(lab[h]&&!lab[h].u&&Date.now()-(lab[h].tried||0)<7*864e5)return null;   // not found lately: try again in a week
   if(!lab[h]||!lab[h].u){                                         // find the channel's uploads list once, then remember it
@@ -117,7 +119,15 @@ async function labelPage(h,l,tok){
     if((+((x.statistics||{}).viewCount)||0)<MIN_VIEWS)continue;
     const sn=x.snippet||{},gl=R.guessLang({title:sn.title,channel:sn.channelTitle,desc:(sn.description||'').slice(0,400),audio:sn.defaultAudioLanguage||sn.defaultLanguage,tags:sn.tags});
     const sl=R.YT_LANGS.includes(gl)&&gl!=='English'?gl:l,lg=R.learnGenre({title:sn.title,tags:sn.tags,desc:sn.description},sl);
-    if(!R.ytGenres(sl).includes(lg)){unsorted++;continue}          // no known genre from the title, tags or description: left out rather than guessed
+    if(!R.ytGenres(sl).includes(lg)){                             // no known genre from the title, tags or description: left out rather than guessed,
+      unsorted++;                                                 // but saved for the AI step (scripts/ai-genres.py), which adds it only if it's confident
+      const d=R.isoSec((x.contentDetails||{}).duration),raw=sn.title||'',st=x.status||{};
+      if(d>=90&&d<=480&&st.embeddable!==false&&st.privacyStatus!=='private'){
+        const t=R.shortTitle(raw,sl),y=R.tidySong({v:x.id,t,...(t!==raw?{f:raw}:{}),a:(sn.channelTitle||'').replace(/ - Topic$/,''),d},sl);
+        if(y)skipped.push({...y,l:sl,n:+((x.statistics||{}).viewCount)||0});
+      }
+      continue;
+    }
     const s=song(x,sl,lg);
     if(!s)continue;
     (found[sl+'|'+s.g]||(found[sl+'|'+s.g]=[])).push(s);labelSongs++;
@@ -167,7 +177,7 @@ if(!stop&&!ARTISTS_ONLY){
     // each song goes to its own genre's list. If its genre can't be told any more (title or tags edited, rules changed), it stays where it was;
     // only a manual genres_only run leaves such songs out
     const sorted={};let moved=0,unknown=0;
-    const genreOf=(x,l)=>{const was=R.langGenre(l,x.g)||x.g,g=genres.has(x.v)?R.learnGenre(genres.get(x.v),l):was;return R.ytGenres(l).includes(g)||GENRES_ONLY?g:was};   // an old genre that was merged into another goes there
+    const genreOf=(x,l)=>{const was=R.langGenre(l,x.g)||x.g,g=genres.has(x.v)?R.learnGenre(genres.get(x.v),l):was;return R.ytGenres(l).includes(g)||GENRES_ONLY&&!x.m?g:was};   // m = genre from the AI step: kept unless the rules find a genre   // an old genre that was merged into another goes there
     for(const l of R.YT_LANGS)for(const g of R.ytGenres(l))sorted[l+'|'+g]=[];
     for(const k in out.songs){const l=k.split('|')[0];for(const x of out.songs[k]){
       const g=genreOf(x,l);
@@ -186,7 +196,7 @@ for(const o of ['songs','artists'])for(const k in old[o]||{}){
   const have=new Set((o==='songs'?Object.values(out.songs).flat():out.artists[k]||[]).map(x=>x.v)),l=k.split('|')[0];   // a song may sit in another genre now; an artist list keeps its own
   for(const x of old[o][k]){
     const g=R.langGenre(l,x.g);
-    if(have.has(x.v)||gone.has(x.v)||GENRES_ONLY||!g)continue;
+    if(have.has(x.v)||gone.has(x.v)||GENRES_ONLY&&!x.m||!g)continue;
     const to=o==='songs'?l+'|'+g:k;(out[o][to]||(out[o][to]=[])).push(g===x.g?x:{...x,g});have.add(x.v);lost[o]++;
   }
 }
@@ -196,3 +206,4 @@ const total=Object.values(out.songs).reduce((a,x)=>a+x.length,0);
 console.log(log.join('\n'));console.log(`${searches} searches, ${units} quota units, ${total} songs`);
 if(!total){console.error('No songs found: keeping the old catalogue.');process.exit(1)}
 await writeFile(new URL('../catalog.json',import.meta.url),JSON.stringify(out));
+if(skipped.length)await writeFile(new URL('../ai-todo.json',import.meta.url),JSON.stringify(skipped));   // label songs with no known genre, for scripts/ai-genres.py (not saved in the repo)

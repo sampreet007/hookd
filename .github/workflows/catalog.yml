@@ -20,6 +20,10 @@ on:
         description: Only work out every saved song's genre again; songs with no known genre are left out (uses little quota)
         type: boolean
         default: false
+      reread_labels:
+        description: Read every music label channel again from its newest upload, so the AI step can sort songs skipped before
+        type: boolean
+        default: false
       few_songs:
         description: Only search genres with fewer songs than this (0 = off; no artists or label channels)
         type: string
@@ -30,7 +34,7 @@ concurrency: catalog
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,6 +49,17 @@ jobs:
           TITLES_ONLY: ${{ inputs.titles_only }}
           GENRES_ONLY: ${{ inputs.genres_only }}
           FEW_SONGS: ${{ inputs.few_songs }}
+          REREAD_LABELS: ${{ inputs.reread_labels }}
+      - uses: actions/setup-python@v5
+        if: hashFiles('ai-todo.json') != ''
+        with:
+          python-version: '3.12'
+      - name: Sort skipped label songs with a free AI model (adds only confident ones)
+        if: hashFiles('ai-todo.json') != ''
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q sentence-transformers scikit-learn
+          python scripts/ai-genres.py
       - name: Save the catalogue
         run: |
           git config user.name "hookd-catalog"
