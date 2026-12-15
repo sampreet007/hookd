@@ -12,9 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         model:
-          - {repo: bartowski/Qwen2.5-7B-Instruct-GGUF, file: Qwen2.5-7B-Instruct-Q4_K_M.gguf}
           - {repo: bartowski/Qwen2.5-14B-Instruct-GGUF, file: Qwen2.5-14B-Instruct-Q4_K_M.gguf}
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,6 +24,6 @@ jobs:
           python-version: '3.12'
       - run: node scripts/ai-test/sample.mjs
       - run: pip install -q huggingface_hub llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
-      - run: python scripts/ai-test/run.py ${{ matrix.model.repo }} ${{ matrix.model.file }} ${{ matrix.shard }} 10
+      - run: python scripts/ai-test/run.py ${{ matrix.model.repo }} ${{ matrix.model.file }} ${{ matrix.shard }} 20
         env:
           YT_SERVER_KEY: ${{ secrets.YT_SERVER_KEY }}
