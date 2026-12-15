@@ -1,0 +1,23 @@
+name: AI genre accuracy test (measurement only)
+on:
+  push:
+    branches: [ai-test]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node scripts/ai-test/sample.mjs
+      - run: pip install -q anthropic && python scripts/ai-test/run.py
+        env:
+          YT_SERVER_KEY: ${{ secrets.YT_SERVER_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
