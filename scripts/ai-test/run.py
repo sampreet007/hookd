@@ -14,13 +14,13 @@ for i in range(0, len(songs), 50):
     for it in json.load(urllib.request.urlopen('https://www.googleapis.com/youtube/v3/videos?' + q)).get('items', []):
         sn = it['snippet']; meta[it['id']] = {'title': sn.get('title', ''), 'channel': sn.get('channelTitle', ''), 'tags': (sn.get('tags') or [])[:25], 'desc': (sn.get('description') or '')[:500], 'up': sn.get('publishedAt', '')[:4]}
 
-GUIDE = """You sort Indian and English songs into the genres of a party DJ app. First recall the song: its film or album, the year it came out, the singer and the mood. Use what you know about the song itself, not only the words in the text.
+GUIDE = """You sort Indian and English songs into the genres of a party DJ app. First recall the song's film or album and the year it came out. Use what you know about the song itself, not only the words in the text.
 Genres:
 - Party: a dance number (club, item song, peppy wedding-dance beat). A slow or mid-tempo love song is NOT Party.
 - Romantic: love songs and melodies, including duets and soft love songs.
 - Sad: heartbreak, separation, longing or pain, even if the singer usually makes dance songs.
 - Chill: calm, soft, lofi, unplugged or acoustic songs that are not sad and not mainly about love.
-- Mass: hero-elevation star anthems and punchy title songs from Telugu or Kannada films.
+- Mass: high-energy anthems that celebrate the film's hero (Telugu or Kannada). A love song is Romantic even in a big star's film.
 - Kuthu: Tamil folk-dance beat songs. Gaana: Chennai street gaana songs.
 - Bhangra: dhol-driven Punjabi dance songs only. A sad or romantic Punjabi song is Sad or Romantic.
 - Folk: regional folk (Kannada janapada, Telugu folk and teenmaar, Malayalam nadan and mappila).
@@ -39,9 +39,11 @@ for x in songs:
     opts = G[x['l']] + ['Not a song']
     user = f"Language: {x['l']}. Pick exactly one of: {', '.join(opts)}.\nYouTube title: {m['title']}\nChannel: {m['channel']} (uploaded {m['up']})\nTags: {', '.join(m['tags'])}\nDescription: {m['desc']}"
     r = llm.create_chat_completion(messages=[{'role': 'system', 'content': GUIDE}, {'role': 'user', 'content': user}], temperature=0, max_tokens=80,
-        response_format={'type': 'json_object', 'schema': {'type': 'object', 'properties': {'film_or_album': {'type': 'string'}, 'year': {'type': 'integer'}, 'mood': {'type': 'string'}, 'genre': {'type': 'string', 'enum': opts}}, 'required': ['film_or_album', 'year', 'mood', 'genre']}})
+        response_format={'type': 'json_object', 'schema': {'type': 'object', 'properties': {'film_or_album': {'type': 'string'}, 'year': {'type': 'integer'}, 'genre': {'type': 'string', 'enum': opts}}, 'required': ['film_or_album', 'year', 'genre']}})
     try: a = json.loads(r['choices'][0]['message']['content']); p = a['genre']
     except Exception: a, p = {}, None
-    rows.append({**x, 'yt': m['title'], 'pred': p, 'year': a.get('year'), 'mood': a.get('mood')})
+    y = a.get('year')
+    if x['l'] == 'Hindi' and p and p != 'Not a song' and isinstance(y, int) and 1940 < y < 2000: p = 'Retro'   # the model knows the year better than it applies the rule
+    rows.append({**x, 'yt': m['title'], 'pred': p, 'year': a.get('year')})
 print(f'{fname} shard {shard}: {len(rows)} songs in {time.time()-t0:.0f}s, match {sum(r["pred"]==r["g"] for r in rows)}')
 print('ROWS ' + json.dumps(rows, ensure_ascii=False))
