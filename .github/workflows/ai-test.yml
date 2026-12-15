@@ -7,7 +7,14 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        model:
+          - {repo: bartowski/Qwen2.5-7B-Instruct-GGUF, file: Qwen2.5-7B-Instruct-Q4_K_M.gguf}
+          - {repo: bartowski/Qwen2.5-14B-Instruct-GGUF, file: Qwen2.5-14B-Instruct-Q4_K_M.gguf}
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,7 +24,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: node scripts/ai-test/sample.mjs
-      - run: pip install -q anthropic && python scripts/ai-test/run.py
+      - run: pip install -q huggingface_hub llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+      - run: python scripts/ai-test/run.py ${{ matrix.model.repo }} ${{ matrix.model.file }} ${{ matrix.shard }} 10
         env:
           YT_SERVER_KEY: ${{ secrets.YT_SERVER_KEY }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
