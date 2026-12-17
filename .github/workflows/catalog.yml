@@ -1,7 +1,11 @@
 name: Nightly song catalogue
 on:
   schedule:
+    # GitHub often starts scheduled runs hours late or skips them, so the job is
+    # scheduled every 3 hours; the first one each YouTube quota day does the work
+    # and the rest stop straight away (see "Check today's YouTube quota" below).
     - cron: '17 8 * * *'   # 8:17 UTC (1:47 pm in India), just after YouTube's daily limit resets
+    - cron: '17 11,14,17,20,23,2,5 * * *'   # back-ups if GitHub skipped or delayed the 8:17 run
   workflow_dispatch:        # lets you run it any time from the Actions tab
     inputs:
       artists_only:
@@ -30,17 +34,42 @@ on:
         default: '0'
 permissions:
   contents: write
+  actions: read             # to see whether the catalogue already ran this quota day
 concurrency: catalog
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      # YouTube's daily quota resets at midnight Pacific time (8:00 UTC, 7:00 in summer).
+      # A scheduled run stops here if any catalogue run already finished since then, so
+      # a late run never meets a used-up quota and the back-up runs don't repeat the work.
+      # Runs started by hand from the Actions tab always go ahead.
+      - name: Check today's YouTube quota
+        id: quota
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          reset=$(TZ=America/Los_Angeles date -d 'today 00:00' +%s)
+          since=$(date -u -d "@$reset" +%Y-%m-%dT%H:%M:%SZ)
+          done_runs=$(gh api "repos/${{ github.repository }}/actions/workflows/catalog.yml/runs?status=success&created=>=$since&per_page=100" \
+            --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }})] | length")
+          echo "Quota day started $since; catalogue runs finished since then: $done_runs"
+          if [ "$done_runs" -gt 0 ]; then
+            echo "Already ran this quota day, nothing to do until YouTube's quota resets."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        if: steps.quota.outputs.go == 'true'
       - uses: actions/setup-node@v4
+        if: steps.quota.outputs.go == 'true'
         with:
           node-version: 20
       - name: Search YouTube for every language and genre
+        if: steps.quota.outputs.go == 'true'
         run: node scripts/build-catalog.mjs
         env:
           YT_SERVER_KEY: ${{ secrets.YT_SERVER_KEY }}
@@ -51,6 +80,7 @@ jobs:
           FEW_SONGS: ${{ inputs.few_songs }}
           REREAD_LABELS: ${{ inputs.reread_labels }}
       - name: Save the catalogue
+        if: steps.quota.outputs.go == 'true'
         run: |
           git config user.name "hookd-catalog"
           git config user.email "hookd-catalog@users.noreply.github.com"
