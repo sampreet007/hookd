@@ -48,6 +48,13 @@ A party DJ web app by Sampreet (Sam). It builds non-stop Indian party sets where
 - `YT_SERVER_KEY` is a GitHub Actions secret (YouTube Data API key, restricted to that API). Never put a key in the repo or the site.
 - Start the nightly job by hand: Actions tab → "Nightly song catalogue" → Run workflow, or `gh api -X POST repos/sampreet007/hookd/actions/workflows/catalog.yml/dispatches -f ref=main`.
 
+## Security
+
+- `index.html` has a Content-Security-Policy `<meta>` listing every site HOOKD may load from or talk to. Using a new site (script, image, font, fetch, frame) means adding it there, or the browser silently blocks it.
+- Song titles, channel names and file tags are written by strangers: always put them through `esc()` before `innerHTML`.
+- Regexes that run on titles must not be able to match the same text two ways inside a repeat (`(4k|\d+k)+`, `(\s*#\S+)+`): a crafted title then freezes the app and the nightly job.
+- GitHub Actions are pinned to a commit, not a tag. Keep it that way when updating them.
+
 ## Working on it
 
 - Commit as `sampreet007 <sampreet007@users.noreply.github.com>`, push to `main` to deploy (live in ~1 min; GitHub Pages can serve the old copy for up to 10 min, installed app needs a full close and reopen).

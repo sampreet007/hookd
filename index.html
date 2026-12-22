@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Only these sites can load or receive anything here. If HOOKD needs a new one, add it or the browser blocks it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://www.youtube.com; frame-src https://www.youtube.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src blob:; connect-src 'self' https://raw.githubusercontent.com https://www.youtube.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HOOKD · party sets that start at the hook</title>
 <meta name="description" content="Pick a language and genre and HOOKD plays a non-stop set from your YouTube playlists, your own song files or its own lists, each song starting at the hook and mixing into the next.">
@@ -1297,7 +1299,7 @@ const INDIC=/[\u0900-\u0DFF]/;
 /* just the song's name from a YouTube title: drops the movie or album, singers, label, "Official Video", "Lyrical", tags and years */
 const MARK=/\b(?:video\s+song|audio\s+song|full\s+song|full\s+video|full\s+audio|lyric(?:al)?s?|lyric\s+video|music\s+video|official\s+(?:music\s+)?video|official\s+audio|video|audio|song|with\s+lyrics|title\s+track)\b/i;
 const TAIL=/\s*[-–—:,.]*\s*\b(?:(?:official|full|hd|4k|8k|8k\/4k|new|latest|superhit|super\s+hit|hit|exclusive|folk|boliyan|shabad|gurbani|ghazal|qawwali|bhajan|lofi|lo-fi|slowed|slow|reverb|remix|mashup|mix|dj|bass|deep|chill|female|male|cover|visuali[sz]er|mv|trending|viral|theme|anthem|\d0'?s|\d+fps|title|video|audio|lyric(?:al)?|lyrics|music|songs?|track|version|edited|remastered|with|in|ft|feat|kannada|hindi|tamil|telugu|malayalam|punjabi|english|bollywood|tollywood|kollywood|sandalwood|mollywood|devotional|(?:19|20)\d\d)\b\.?\s*)+$/i;
-const JUNKONLY=/^(?:(?:official|full|hd|4k|8k|8k\/4k|new|latest|superhit|super|hit|exclusive|title|video|audio|lyric(?:al)?|lyrics?|music|movie|film|songs?|track|version|edited|remastered|with|from|the|in|kannada|hindi|tamil|telugu|malayalam|punjabi|english|bollywood|tollywood|kollywood|sandalwood|mollywood|haryanvi|bhojpuri|devotional|folk|boliyan|shabad|gurbani|lofi|lo-fi|slowed|slow|reverb|remix|mashup|mix|dj|bass|deep|chill|female|male|cover|visuali[sz]er|mv|theme|anthem|subtitles?|year|of|biggest|christian|old|classic|evergreen|\d0'?s|\d+fps|haryanvi|kashmiri|sad|romantic|love|party|dance|melody|hits?|trending|viral|single|(?:19|20)\d\d|\d+k)\b[\s.:,/-]*)+$/i;
+const JUNKONLY=/^(?:(?:official|full|hd|new|latest|superhit|super|exclusive|title|video|audio|lyric(?:al|s)?|music|movie|film|songs?|track|version|edited|remastered|with|from|the|in|kannada|hindi|tamil|telugu|malayalam|punjabi|english|bollywood|tollywood|kollywood|sandalwood|mollywood|haryanvi|bhojpuri|devotional|folk|boliyan|shabad|gurbani|lofi|lo-fi|slowed|slow|reverb|remix|mashup|mix|dj|bass|deep|chill|female|male|cover|visuali[sz]er|mv|theme|anthem|subtitles?|year|of|biggest|christian|old|classic|evergreen|\d0'?s|\d+fps|kashmiri|sad|romantic|love|party|dance|melody|hits?|trending|viral|single|(?:19|20)\d\d|\d+k)\b[\s.:,/-]*)+$/i;   // each word must match one way only: two ways (4k and \d+k) let a crafted title freeze the page
 const CUT=/\s+(?:(?:kannada|hindi|tamil|telugu|malayalam|punjabi|english|official|full|hd|4k|8k|new|title)\s+)*(?:video\s+song|lyrical\s+(?:video\s+)?song|lyric(?:al)?\s+video|full\s+video|full\s+song|lyrical|video|song\s+making|making\s+video|audio\s+song|music\s+video|song\s+(?:live\s+)?(?:performance|announcement|making|teaser|promo))\b(?=\s*\S).*$/i;
 const PTR=/\b(?:video|lyric(?:al)?s?|audio|full\s+song)\b/i;
 const PEOPLE=/\s[xX×&]\s|,|\b(?:feat|ft|featuring|prod)\b\.?/;
@@ -1319,7 +1321,7 @@ function stripJunk(p){
 }
 function shortTitle(raw,lang){
   let t=String(raw||'').normalize('NFKC').replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B50\u2B55\uFE0F\u20E3\p{Cf}★☆✨♥]/gu,' ')
-    .replace(/(?:\s*#\S+)+\s*$/,'').replace(/[_•·©®™]+|\s\+(?=\s)/g,' ').replace(/\bslow(?:ed)?\s*(?:\+|&|and)\s*reverb\b/gi,'slowed reverb').replace(/#(\w+)/g,(m,w)=>w.replace(/([a-z])([A-Z])/g,'$1 $2')).replace(/\s+/g,' ').trim();
+    .replace(/\s*#\S+(?:\s+#\S+)*\s*$/,'').replace(/[_•·©®™]+|\s\+(?=\s)/g,' ').replace(/\bslow(?:ed)?\s*(?:\+|&|and)\s*reverb\b/gi,'slowed reverb').replace(/#(\w+)/g,(m,w)=>w.replace(/([a-z])([A-Z])/g,'$1 $2')).replace(/\s+/g,' ').trim();
   if(!t)t=String(raw||'').replace(/#/g,'').trim();
   const q=/^(?:[^"“”|]{0,40}[:-]\s*)?["“]([^"“”]{2,50})["”]/.exec(t);if(q&&stripJunk(q[1]))return shortTitle(q[1],lang);   // "Song" …: the quoted part is the song
   t=t.replace(/^(?:(?:official|full|hd|4k|lyrical|lyric|video|audio|song|music|title|new)\s*)+[:]\s*/i,'').replace(/[([][^)\]]*\|[^)\]]*[)\]]/g,' ');   // "Full Video: Song"
@@ -1407,7 +1409,7 @@ function tagText(d){
   else if(e===3)s=new TextDecoder('utf-8').decode(r);
   else if(e===1)s=new TextDecoder(r[0]===0xFE?'utf-16be':'utf-16le').decode(r.subarray(2));
   else s=new TextDecoder('utf-16be').decode(r);
-  return s.split('\0')[0].trim();
+  return s.split('\0')[0].slice(0,300).trim();                 // a damaged or crafted tag can be huge
 }
 function myLang(tag,text){
   const tl=(tag.lang||'').toLowerCase(),map={kan:'Kannada',hin:'Hindi',pan:'Punjabi',tam:'Tamil',tel:'Telugu',mal:'Malayalam',eng:'English'};
