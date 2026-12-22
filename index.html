@@ -89,6 +89,13 @@ svg.i{width:22px;height:22px;fill:currentColor;flex:none}
 .sub{color:var(--mute);margin:10px 0 20px}
 .msg{font-size:14px;color:var(--mute);min-height:1.4em;margin:14px 2px 0}
 .msg.err{color:var(--gold)}
+.legal{font-size:14px;line-height:1.5;color:var(--mute);margin:10px 2px 24px}
+.legal a,.doc a{color:var(--green);text-decoration:underline;text-underline-offset:3px}
+.legal a{display:inline-block;padding:5px 0}
+.doc{padding-bottom:40px}
+.doc h3{font-size:22px;margin:28px 0 8px}
+.doc p,.doc li{font-size:16px;line-height:1.55;margin:0 0 10px;overflow-wrap:anywhere}
+.doc ul{margin:0 0 10px;padding-left:20px}
 .act{position:sticky;bottom:0;z-index:20;margin-top:22px;padding:14px 0 calc(16px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 26%)}
 body.mini-on .act{bottom:76px}
 body.mini-on .screen{padding-bottom:84px}
@@ -333,6 +340,7 @@ body.mini-on .credit{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
     </button>
   </div>
   <p class="msg" id="startMsg" aria-live="polite"></p>
+  <p class="legal">By using HOOKD you agree to its <a href="#terms">Terms of use</a> and <a href="#privacy">Privacy policy</a>, and to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a>.</p>
 </div></section>
 
 <!-- 2. Language -->
@@ -440,6 +448,53 @@ body.mini-on .credit{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
   <div class="stats"><div><b id="rcSongs">0</b><small>songs</small></div><div><b id="rcMin">0</b><small>minutes</small></div><div><b id="rcLangs">0</b><small id="rcLangsL">languages</small></div></div>
   <ol class="recaplist" id="rcList"></ol>
   <div class="recapact"><button type="button" class="btn go" id="rcAgain"><svg class="i" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg>Play it again</button><button type="button" class="ghost" id="rcNew">New set</button></div>
+</div></section>
+
+<!-- Legal pages, linked from the start screen -->
+<section class="screen" id="scr-terms" aria-labelledby="h-terms"><div class="col doc">
+  <h2 id="h-terms" tabindex="-1">Terms of use</h2>
+  <p class="sub">Last updated 22 December 2026</p>
+  <p>HOOKD is a free web app by Sampreet that builds party sets from YouTube videos or from song files on your phone. By using HOOKD you agree to these terms and to the <a href="#privacy">Privacy policy</a>.</p>
+  <h3>YouTube</h3>
+  <p>HOOKD uses YouTube API Services to find and play videos. By using HOOKD you also agree to be bound by the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a>.</p>
+  <p>YouTube videos play in YouTube's own player and may show ads. HOOKD doesn't host or download them. A video can stop working if its owner or YouTube removes it or blocks it on other sites.</p>
+  <p>HOOKD is an independent app. It isn't made, sponsored or endorsed by YouTube or Google.</p>
+  <h3>Using HOOKD</h3>
+  <ul>
+    <li>Use HOOKD for personal, non-commercial purposes. Playing music at a business or public event may need permission or a licence, which HOOKD doesn't provide.</li>
+    <li>Only add song files that you have the right to use.</li>
+    <li>Don't use HOOKD to break the law, copy or download YouTube videos, or block YouTube's ads.</li>
+  </ul>
+  <h3>Music and names</h3>
+  <p>Songs, videos, artwork and artist names belong to their owners. The language and genre labels are HOOKD's own guesses, not YouTube's, and can be wrong.</p>
+  <h3>No guarantees</h3>
+  <p>HOOKD is offered as it is. It may change, stop working or be taken down at any time. As far as the law allows, Sampreet isn't responsible for losses that come from using it.</p>
+  <h3>Changes and contact</h3>
+  <p>If these terms change, the new version and its date will appear here. For questions, write on <a href="https://github.com/sampreet007/hookd/issues" target="_blank" rel="noopener">HOOKD's GitHub page</a>. Messages there are public, so leave out private details.</p>
+</div></section>
+
+<section class="screen" id="scr-privacy" aria-labelledby="h-privacy"><div class="col doc">
+  <h2 id="h-privacy" tabindex="-1">Privacy policy</h2>
+  <p class="sub">Last updated 22 December 2026</p>
+  <p>HOOKD has no accounts or sign-in, and no analytics or ads of its own. Sampreet doesn't receive your name, your songs or what you play.</p>
+  <h3>What stays on your device</h3>
+  <ul>
+    <li><b>Your choices:</b> languages, song starts you set, language and genre fixes, player and set settings, and videos that wouldn't play. HOOKD saves these in your browser's storage so it remembers them next time.</li>
+    <li><b>HOOKD's files:</b> your browser may keep a copy of the app and its song list so HOOKD opens faster or without internet.</li>
+    <li><b>Songs from your phone:</b> HOOKD reads the files you pick on your device only. They aren't uploaded, and the list is cleared when you close or refresh HOOKD.</li>
+  </ul>
+  <p>To delete everything HOOKD has saved, clear the site data for HOOKD in your browser settings.</p>
+  <h3>YouTube and Google</h3>
+  <p>HOOKD uses YouTube API Services. YouTube's player loads when you open HOOKD. YouTube and Google can then receive information such as your IP address, device details and what you watch. They may use cookies or similar storage on your device, and may show ads. The <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a> explains how they use it.</p>
+  <p>HOOKD never asks for your Google account and can't see your YouTube history.</p>
+  <h3>Other services</h3>
+  <ul>
+    <li><b>GitHub</b> hosts HOOKD and its song list, and can receive your IP address when you open it. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub Privacy Statement</a>.</li>
+    <li><b>Google Fonts</b> supplies the lettering and can also receive your IP address.</li>
+    <li><b>Sharing:</b> when you tap Share, the app you choose, such as WhatsApp, receives the message and link.</li>
+  </ul>
+  <h3>Changes and contact</h3>
+  <p>If this policy changes, the new version and its date will appear here. For privacy questions, write on <a href="https://github.com/sampreet007/hookd/issues" target="_blank" rel="noopener">HOOKD's GitHub page</a>. Messages there are public, so leave out private details.</p>
 </div></section>
 </main>
 <footer class="credit"><div class="col">HOOKD by <b>Sampreet</b></div></footer>
@@ -1113,7 +1168,7 @@ curveUI();
    Step screens: start → language → genre → your set → player
    ====================================================================== */
 const YT_KEY='';   // no key on the public site: songs come from the nightly catalogue (catalog.json)                                     // YouTube Data API key, limited to this website in Google Cloud
-const SCREENS=['start','lang','genre','artist','set','play','end','recap'];
+const SCREENS=['start','lang','genre','artist','set','play','end','recap','terms','privacy'];
 const GENRES=['Party','Mass','Kuthu','Gaana','Bhangra','Hip-hop','Pop','Romantic','Sad','Sufi','Retro','Wedding','Remix','Folk','Chill'],SOUND=['Fast & loud','Groove','Slow & soft'];
 const ICX='<svg class="i" viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z"/></svg>';
 const ICU='<svg class="i" viewBox="0 0 24 24"><path d="M12 5 5 12l1.4 1.4 4.6-4.6V19h2V8.8l4.6 4.6L19 12z"/></svg>',ICD='<svg class="i" viewBox="0 0 24 24"><path d="m12 19 7-7-1.4-1.4-4.6 4.6V5h-2v10.2l-4.6-4.6L5 12z"/></svg>';
@@ -1137,7 +1192,7 @@ function showScreen(r){
   document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('on',x.id==='scr-'+r));
   const step=SCREENS.indexOf(r);
   $('backBtn').hidden=r==='start';
-  $('steps').hidden=['start','play','end','recap'].includes(r);$('spacer').hidden=!$('steps').hidden;
+  $('steps').hidden=['start','play','end','recap','terms','privacy'].includes(r);$('spacer').hidden=!$('steps').hidden;
   [...$('steps').children].forEach((d,i)=>d.classList.toggle('on',i<step));
   if(r==='start')renderStart();
   if(r==='lang')renderLang();

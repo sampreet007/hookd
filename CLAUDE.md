@@ -25,6 +25,8 @@ A party DJ web app by Sampreet (Sam). It builds non-stop Indian party sets where
 4. **Your set**: approve list (move, remove, fix language/genre, remembered per video in localStorage), song count or **Party length**, how long each song plays (45 s to 4 min), **Order: Hits first / Fully random**, energy curve (phone songs only), Shuffle again.
 5. **Player**: record-sleeve player, seek bar, Set as start (saves hook), Mixer (beat & drop match), Keep screen on, **Next drop in N** countdown, Share, New set. Mini player on other screens for phone songs. When a set ends the last song fades out and `#end` shows two full-screen buttons: **Set recap** (`#recap`: stats, song list, Play it again) and **Keep it going** (exactly 5 more matching songs, then `#end` again). "Stay in this genre" was removed at the owner's request; don't bring it back.
 
+**Legal pages**: `#terms` and `#privacy`, linked from the start screen. Keep them true: update them and their date when HOOKD stores something new or contacts another service.
+
 ## Playback
 
 - **YouTube**: two IFrame players (A/B) crossfading; the next song is preloaded muted at its hook. YouTube rules: the player must stay visible, so a YouTube set **pauses when you leave the player screen** and resumes on return. No background play for YouTube (not possible, don't promise it).
